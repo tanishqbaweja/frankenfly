@@ -39,7 +39,28 @@ Four parts that were never meant to meet, stitched into one browser app:
 4. The scoreboard shows what the fly's own neurons did against our code, over all 16 flies of that setup, real against
    scrambled.
 
-There are 2 brains × 4 wire setups = 8 runs. All of them were really simulated (level runs 1 to 3).
+There are 2 brains × 4 wire setups = 8 runs. All of them were really simulated (level runs 1 to 3). When a replay
+ends, a card gives its result and the next cut along the tour's path.
+
+## The second half (the Operating table)
+The whole brain, live on the visitor's own graphics card: 166,700 neurons and 25,582,837 connections, with the same
+model and settings as the recorded runs, checked spike for spike against their simulator.
+1. **Assemble the brain.** It is about 40 MB, cached after the first time. The glass jar fills with its neurons as the
+   wiring downloads.
+2. **Electrodes** drive sugar, bitter or danger cells at a chosen rate, or play back the input our eye model gave
+   13,579 motion cells during the moving stripes. Any of the 11,751 named cell types can be driven or watched.
+3. **Surgery while it runs:** disconnect a cell type (Shiu's silencing), snip the direct danger-to-escape connections,
+   or scramble the wiring.
+4. **Read-outs** trace the escape, tongue, walking and stop-signal neurons live. **Listen** makes any lane click once
+   per spike.
+5. **Eight experiments** carry their measured numbers, and **the silencing screen** ranks which cell types a read-out
+   needs. Every experiment and screen has its own link.
+
+There is no body and no level on the table: what happens there is the model's answer, and the page says so.
+
+## The tour
+Seven one-click steps from the first replay to the live brain, for anyone who has seen a "fly brain plays…" clip.
+Teachers can send any step as a link.
 
 ## Tone
 - Halloween mad-science lab: the brain in a jar, cables with hazard stripes for our code, a lightning-crackle Reanimate.
@@ -48,4 +69,8 @@ There are 2 brains × 4 wire setups = 8 runs. All of them were really simulated 
 ## Success
 - A judge understands the question in 10 seconds and gets their first answer within one minute: cut the SENSES wire and
   the escape neuron stops warning it in time.
-- Every number on screen can be traced to a run file in `engine/runs/` and to `engine/RESULTS.md`.
+- Within a minute of Assemble, the same judge sees the whole brain answer the moving stripes live. `npm run judge`
+  walks this path.
+- Every number on screen can be traced to a run file in `engine/runs/` and to `engine/RESULTS.md`, or, on the table,
+  to a measured run of the live engine.
+- Every effect happens where the visitor is looking, and a view that is not on screen does not take the graphics card.
