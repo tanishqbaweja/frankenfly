@@ -2,7 +2,7 @@
 import { loadSetups, runFor, loadNeuro, fetchJSON } from './data.js';
 import { Arena } from './arena.js';
 import { Timeline } from './timeline.js';
-import { renderScoreboard, changedKeys } from './scoreboard.js';
+import { renderScoreboard, changedKeys, verdict } from './scoreboard.js';
 import { bolts } from './fx.js';
 import { formatKN, escapeHTML, ownerChip } from './format.js';
 
@@ -92,6 +92,7 @@ function selection() { return runFor(setups, state); }
 async function onSwitch(key, val) {
   if (state[key] === val) return;
   state[key] = val;
+  $('endCard').hidden = true;
   writeHash();
   renderSwitchboard();
   const sel = selection();
@@ -114,6 +115,7 @@ async function reanimate() {
   }
   state.started = true;
   $('intro').hidden = true;
+  $('endCard').hidden = true;
   const poster = $('poster'); if (poster) poster.hidden = true;
   $('reanimate').classList.remove('pulse');
   $('loading').hidden = false;
@@ -164,8 +166,27 @@ function wirePlayer() {
   });
   window.addEventListener('message', (ev) => {
     if (ev.origin !== location.origin || !ev.data) return;
-    if (ev.data.type === 'frankenfly:end') { $('reanimate').classList.add('pulse'); }
+    if (ev.data.type === 'frankenfly:end') { $('reanimate').classList.add('pulse'); showEndCard(); }
   });
+  $('endAgain').addEventListener('click', () => { $('endCard').hidden = true; arena.play(); });
+}
+
+// The end of a replay: the run's result in one sentence (the scoreboard's own), and the next cut along the tour's path.
+function nextStep(s) {
+  if (s.brain === 'real' && s.walk === 'plugged' && s.senses === 'plugged') {
+    return ['Next: cut our shortcut (SENSES)', '#lab/brain-real/walk-plugged/senses-cut/go'];
+  }
+  if (s.brain === 'real' && s.walk === 'plugged') return ['Next: cut our walking trigger (WALK)', '#lab/brain-real/walk-cut/senses-plugged/go'];
+  if (s.brain === 'real') return ['Next: the same cuts on a scrambled brain', `#lab/brain-scrambled/walk-cut/senses-${s.senses}/go`];
+  return ['Next: the whole brain, live on your graphics card', '#table/stripes'];
+}
+function showEndCard() {
+  if (!current || $('view-lab').hidden) return;
+  $('endVerdict').innerHTML = verdict(current.setup);
+  const [label, hash] = nextStep({ brain: current.brain, walk: current.setup.walk, senses: current.setup.senses });   // the run that played
+  $('endNext').textContent = label;
+  $('endNext').href = hash;
+  $('endCard').hidden = false;
 }
 
 // slow-GPU guard: if playback runs under ~30 fps for two seconds, switch once to the light look (no post passes)
@@ -200,6 +221,7 @@ function tick() {
       if (med > 34) lighten();
     }
   } else frameTimes.length = 0;
+  if (now && !now.ended && !$('endCard').hidden) $('endCard').hidden = true;   // played again, sought, or Space
   if (now && neuro) {
     timeline.draw(now.t);
     if (jar) jar.update(now.t);
