@@ -21,7 +21,7 @@ replays the real recordings and lets you take them apart.
 
 ## Why
 
-In September 2026 a wave of "fruit fly brain plays X" clips went viral. None of them showed how much of the play came
+In September 2026 a wave of "fruit fly brain plays X" clips went viral. Few of them showed how much of the play came
 from the brain and how much from the code around it. Frankenfly is built for science communicators, teachers,
 students and curious viewers. It lets you:
 - cut the wires our code plugs in, one at a time;

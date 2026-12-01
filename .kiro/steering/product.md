@@ -19,8 +19,8 @@ Four parts that were never meant to meet, stitched into one browser app:
 | The world | A 3D platformer level in three.js, with coins, walking mushroom enemies and a flagpole |
 
 ## Who it is for and why
-- **The problem.** In September 2026 a wave of "fruit fly brain plays X" clips went viral. None of them shows how much
-  of the play came from the brain and how much from the code around it, so viewers cannot judge the claim.
+- **The problem.** In September 2026 a wave of "fruit fly brain plays X" clips went viral. Few of them show how much
+  of the play came from the brain and how much from the code around it, so viewers can rarely judge the claim.
 - **The people.** Science communicators, teachers, students and curious viewers, who need a hands-on way to see what a
   connectome does and does not do.
 - **What they get.** Frankenfly answers the question with real, pre-registered runs, a scrambled-brain control and
