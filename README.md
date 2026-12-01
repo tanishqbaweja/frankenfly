@@ -155,6 +155,7 @@ There is no build step and no install, and it needs no server code. Any static s
 npm install                   # fast-check, for the property tests
 npm run check                 # honesty lint + data validation + syntax check + property tests
 npm run qa                    # Playwright screenshots of every view at 3 sizes (needs: npm i -D playwright)
+npm run perf                  # cold-cache load times on a throttled 20 Mbps connection, and frame times
 ```
 
 | Check | What it does |
@@ -163,6 +164,8 @@ npm run qa                    # Playwright screenshots of every view at 3 sizes 
 | `tools/validate_data.mjs` | Checks the schema, the 8 runs' files and the spike order. Recomputes all 52 scoreboard numbers. |
 | `tests/` | Property-based tests (node:test + fast-check). They cover the timeline mapping, spike windows, the activity kernel, the degree-preserving shuffle, k/n formatting, the scoreboard, the live brain's connection pack, its scramble, its snip and the silencing screen's candidate list (properties P1 to P10 in the design). |
 | `tools/validate_live_ref.py` + `tools/validate_live.mjs` | Run the runs' PyTorch simulator and the WebGPU engine on the same random input, compare every neuron's spike counts, and write `web/data/live/validation.json` (shown on the Evidence page). |
+| `tools/perf_pass.mjs` | A first visit on a throttled 20 Mbps connection. Last run on the live site (Intel Iris Xe): the intro in 0.5 s, the brain jar in 3.3 s, a replay playing 4.0 s after Reanimate. Replay frames have a median of 21 ms. |
+| `tools/pack_fly_mesh.mjs` | Packs the 17.4 MB fly body with meshoptimizer (about 4 MB on the wire) and checks the round trip: positions within 0.001% of each part's box, normals within 0.01°, every triangle kept. |
 
 ## How it is built
 

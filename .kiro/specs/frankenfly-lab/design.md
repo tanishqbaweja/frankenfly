@@ -108,7 +108,7 @@ source}` and is rendered as two columns (real, scrambled). The changed row flash
 ## Error handling
 - **A missing or failed file:** a toast plus a retry button. The arena iframe reports errors through `REPLAY.error`.
 - **WebGL2 unavailable:** a static fallback (see R1.4).
-- **A slow GPU** (median frame time above 24 ms for 2 s): the arena reloads with `look=v1` (no post passes), and the brain
+- **A slow GPU** (median frame time above 34 ms, under about 30 fps, over a 2-second window): the arena reloads with `look=v1` (no post passes), and the brain
   jar drops halos and lowers its pixel ratio.
 
 ## Testing strategy

@@ -37,10 +37,10 @@
   - [x] 6.3 Scramble explainer: a small graph rewired by the degree-preserving shuffle. _Requirements: R7.1_
   - [x]* 6.4 Property test P5 (the shuffle keeps degrees). _Requirements: R7.1_
 
-- [ ] 7. Quality gates and release
+- [x] 7. Quality gates and release
   - [x] 7.1 `tools/honesty_lint.mjs`, run over `web/` and the README. _Requirements: R8.1_
   - [x] 7.2 `tools/qa_screens.mjs`: Playwright screenshots of every view at 3 sizes, reviewed at full size (Lab, tour, Operating table gate, live table and screen, Evidence, How it works). _Requirements: R8.5_
-  - [ ] 7.3 Performance pass: load budget, frame time, slow-GPU fallback, WebGL2 fallback. _Requirements: R1.1, R1.4_
+  - [x] 7.3 Performance pass: load budget, frame time, slow-GPU fallback, WebGL2 fallback (`tools/perf_pass.mjs`). On the live site, 20 Mbps, cold cache, Intel Iris Xe: intro 0.5 s, brain jar 3.3 s, Reanimate to playing 4.0 s (17 s before the fly body was packed and prefetched); replay frames median 21 ms. A software GPU switches to the light look; without WebGL2 the page says why and keeps the scoreboard. _Requirements: R1.1, R1.4_
   - [x] 7.4 README, CREDITS.md, LICENSE (MIT) and the Pages workflow; deploy and smoke-test the live URL. _Requirements: R1.1_
 
 - [x] 8. The Operating table (the whole brain, live)
