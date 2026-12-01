@@ -45,9 +45,12 @@
         <p class="keep">It walked the level, fired its tongue neuron at coins and jumped clear of enemies. Then we started cutting
           the wires our code had plugged into it. <strong>How much of it was really the fly?</strong></p>
         <div class="facts"><span>MaleCNS v1.0 wiring</span><span>Shiu et al. 2024 neuron model</span><span>NeuroMechFly body</span><span>8 recorded runs, 128 flies</span></div>
-        <button class="reanimate" id="reanimateIntro" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>Reanimate
-        </button>
+        <div class="intro-go">
+          <button class="reanimate" id="reanimateIntro" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>Reanimate
+          </button>
+          <a class="to-table" href="#table"><i class="live-dot" aria-hidden="true"></i>Or put the whole brain on the operating table, <b>live</b></a>
+        </div>
       </div>
       <div class="loading" id="loading" hidden><canvas id="bolt"></canvas><div class="msg" id="loadingMsg">Reanimating</div><div class="bar"><i></i></div></div>
     </div>
@@ -282,6 +285,17 @@
   <p>The game already waits for the brain: every 1 ms of game time, the physics, our level code and our eye model step
     once, and the brain catches up before the next step. Running 64 flies at once, each simulated second took about
     56 seconds of computing on a cloud GPU, so every replay you see is already sped up from the brain's own pace.</p>
+
+  <h2>The live brain, checked against the runs' simulator</h2>
+  <p>The <a href="#table">Operating table</a> runs the whole brain in your browser with our WebGPU engine. To check that
+    it is the same model as the recorded runs, we gave it and the runs' own simulator (PyTorch) exactly the same random
+    input, then compared every neuron's spike count in every 50.4 ms window.</p>
+  <div id="liveCheck"><p class="mono">Loading the check…</p></div>
+  <div class="callout"><strong>Why it drifts at all.</strong> Our engine adds up a neuron's input as whole synapse counts;
+    the reference adds each synapse's weight as a 32-bit decimal number. The two sums can differ in the last digit. When
+    a neuron sits right at its threshold, that can move one spike by a step, and in a busy network the change spreads.
+    Spike totals stay within 0.4%. Rerun the check with <code>tools/validate_live_ref.py</code> and
+    <code>tools/validate_live.mjs</code>.</div>
 </section>
 
 <!-- ============================== HOW IT WORKS ============================== -->
@@ -307,8 +321,25 @@
       <tr><td>Jumping over an enemy</td><td>The escape neuron's spike (GF)</td><td>The jump and landing assist; with SENSES plugged, spotting the enemy</td></tr>
       <tr><td>The tongue at a coin</td><td>The tongue motor neuron's spikes (MN9)</td><td>The coin rule that switches its sugar cells on; the tongue animation</td></tr>
       <tr><td>Starting to walk</td><td>Its walking neurons respond to motion</td><td>The moving sky stripes that give it that motion; our eye model</td></tr>
+      <tr><td>Operating table</td><td>Which cells fire, and how hard, once input arrives</td><td>Which sensory cells get input, and how much (our electrodes, set by you); any snip, disconnect or scramble</td></tr>
     </tbody>
   </table>
+
+  <h2>The live brain on your GPU</h2>
+  <ul>
+    <li><b>The data.</b> All 25,582,837 connections of MaleCNS v1.0 among its 166,700 neurons, rebuilt exactly as the
+      runs built them and checked against their graph hash. Each neuron's targets are delta-coded, which makes 47 MB to
+      download. Your browser caches them after the first visit.</li>
+    <li><b>The engine.</b> The same model and settings as the runs. Every connection has the same 1.8 ms delay, so the
+      engine runs 18 steps of 0.1 ms in one pass. Every neuron updates on its own GPU thread, and then one workgroup per
+      firing neuron delivers its spikes to its targets. On our test laptop's built-in graphics (Intel Iris Xe) it kept
+      up with real time, even at hundreds of thousands of spikes per second.</li>
+    <li><b>Our electrodes.</b> Random (Poisson) spikes into the cells you pick, at the rate you set: the same kind of
+      input as Shiu et al. and our recorded runs.</li>
+    <li><b>Surgery.</b> <i>Scramble</i> sends every connection to a random partner, so every neuron keeps its number of
+      connections in and out. <i>Snip</i> zeroes the chosen direct connections. <i>Disconnect</i> is Shiu et al.'s
+      silencing: the cells still fire, but their spikes reach no one.</li>
+  </ul>
 
   <h2>Limits</h2>
   <ul>
@@ -316,6 +347,8 @@
     <li>No learning, no rewards, no training on the level. Also no noise floor, no tiring and no neuromodulation.</li>
     <li>Our eye model and motion detector are far simpler than a fly's eyes; the escape result without the shortcut is a limit of that front end.</li>
     <li>Each setup has 16 + 16 flies; the Lab replays one of each.</li>
+    <li>On the Operating table, driving the bitter cells sets off runaway activity across the brain. Real flies do not
+      do that; it shows the limits above. The recorded runs never used those cells.</li>
   </ul>
 
   <h2>Credits and licences</h2>
@@ -329,8 +362,9 @@
 
   <h2>Prior work</h2>
   <p>The simulation pipeline, the eight recorded runs and the level replay were built between 1 and 9 November 2026,
-    inside the hackathon's submission period, for a video about the same experiment. The app around them (the Lab,
-    the brain jar, the switchboard, the scoreboard, the data checks) was built for Kiroween. Details:
+    inside the hackathon's submission period, for a video about the same experiment. The app around them was built for
+    Kiroween: the Lab, the brain jar, the switchboard, the scoreboard and the data checks, and the Operating table with
+    its WebGPU engine and its check against the runs' simulator. Details:
     <a data-repo="PRIOR_WORK.md" href="#">PRIOR_WORK.md</a> · source: <a data-repo="" href="#">GitHub</a>.</p>
 </section>
 </main>

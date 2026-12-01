@@ -207,6 +207,30 @@ async function renderEvidence() {
   const groups = await fetchJSON('data/brain/groups.json');
   const { renderScramble } = await import('./scramble.js');
   renderScramble($('scramble'), $('scrambleCap'), groups);
+  renderLiveCheck();
+}
+
+const INPUT_LABEL = { sugar_mouth: 'Sugar cells, mouthparts', danger_L: 'Danger cells, left eye', bitter: 'Bitter cells, mouthparts' };
+const RO_LABEL = { MN9_L: 'tongue', GF_L: 'escape L', GF_R: 'escape R', Foxglove_R: 'Foxglove', Bluebell_R: 'Bluebell R', Bluebell_L: 'Bluebell L' };
+async function renderLiveCheck() {
+  try {
+    const v = await fetchJSON('data/live/validation.json');
+    const rows = Object.values(v.protocols).map((p) => {
+      const ro = Object.entries(p.readouts).filter(([k]) => RO_LABEL[k])
+        .map(([k, r]) => `${RO_LABEL[k]} ${r.ref_hz} / ${r.live_hz}`).join(', ');
+      return `<tr><td><b>${escapeHTML(INPUT_LABEL[p.electrode] || p.electrode)}</b>, ${p.hz} Hz<br><small style="color:var(--text-3)">${p.ms} ms</small></td>`
+        + `<td class="num">${p.spikes_ref.toLocaleString('en-US')} / ${p.spikes_live.toLocaleString('en-US')}</td>`
+        + `<td class="num">${p.identical_ms} ms${p.identical_ms >= p.ms ? ' (all of it)' : ''}</td>`
+        + `<td class="num">${(100 * p.matched_spike_fraction).toFixed(2)}%</td>`
+        + `<td>${ro ? escapeHTML(ro) + ' Hz' : '<span style="color:var(--text-3)">none of them fire</span>'}</td></tr>`;
+    }).join('');
+    $('liveCheck').innerHTML = `<div style="overflow-x:auto"><table><thead><tr><th>Input</th><th>Spikes, simulator / live</th>`
+      + `<th>Every neuron identical for</th><th>Spikes in the same window</th><th>Read-outs, simulator / live</th></tr></thead>`
+      + `<tbody>${rows}</tbody></table></div><p style="font-size:12.5px">Graph hash ${escapeHTML(v.graph_hash.slice(0, 16))}…, `
+      + `the same as the recorded runs. Live side run on ${escapeHTML(v.adapter)} graphics.</p>`;
+  } catch (e) {
+    $('liveCheck').innerHTML = `<p>Could not load the check (${escapeHTML(e.message)}).</p>`;
+  }
 }
 
 function labelFor(k) {

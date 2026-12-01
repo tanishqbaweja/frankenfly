@@ -16,8 +16,9 @@ into it and see what is really alive.**
 | **The body** | NeuroMechFly v2: a six-legged physics fly in MuJoCo, through FlyGym. |
 | **The world** | A 3D platformer level in three.js, with coins, walking mushroom enemies and a flagpole. |
 
-Brain and body ran in closed lockstep, one millisecond at a time. The fly ran 8 setups, 16 flies each. Frankenfly
-replays the real recordings and lets you take them apart.
+Brain and body ran in closed lockstep, one millisecond at a time. We ran 4 setups, each on the real brain and on a
+scrambled one, with 16 flies per run. Frankenfly replays those real recordings and lets you take them apart. On the
+Operating table, it also runs the whole brain live in your browser.
 
 ## Why
 
@@ -44,6 +45,43 @@ students and curious viewers. It lets you:
 4. **Read the scoreboard.** It covers all 16 flies of the setup, real against scrambled, as k/n. Each row is marked
    **fly**, **our code**, **both** or **luck**.
 
+## The Operating table: the whole brain, live
+
+Press **Assemble the brain** and all 166,700 neurons and 25,582,837 connections of MaleCNS v1.0 run live on your
+graphics card (WebGPU). It is the same neuron model as the recorded runs, with the same settings. There is no body and no
+level, just the brain:
+- **Electrodes.** Our electrodes send random spikes into sugar, bitter or danger cells at the rate you set.
+- **Read-outs.** Live traces of the neurons the runs read: the escape neurons, the tongue neuron, the walking neurons
+  and the stop-signal candidates.
+- **Surgery while it runs.**
+  - *Scramble* the wiring.
+  - *Snip* the direct connections from the danger cells to the escape neurons.
+  - *Disconnect* a cell type: Shiu et al.'s silencing, where the cells still fire but reach no one.
+- **The jar.** Every flash in it is a real simulated spike. Cells our electrodes drive glow amber.
+
+Five experiments are one click away, measured beforehand (4 runs of 1 s each):
+
+| Experiment | What happens |
+|---|---|
+| Sugar on the mouthparts, 200 Hz (our coin rule's input) | Tongue neuron about 75 Hz |
+| Looming on the left, 8 Hz | Escape neurons about 78 Hz (left) and 45 Hz (right) |
+| The same, with all 311 direct danger-to-escape connections snipped | Left drops to about 9 Hz; right stays at about 45 Hz, through longer routes |
+| Sugar, scrambled wiring | Tongue neuron silent |
+| Bitter, 200 Hz (never used in the runs) | Runaway activity across the brain: where this simple model breaks |
+
+**Checked against the runs' simulator.** We fed `engine/sim/sim.py` (the PyTorch simulator of the recorded runs) and
+the browser engine exactly the same random input, and compared every neuron's spike count per 50.4 ms window:
+
+| Input | Spikes, simulator / live | Every neuron identical for |
+|---|---|---|
+| Danger cells, left eye, 8 Hz | 3,057 / 3,057 | all 504 ms |
+| Sugar cells, mouthparts, 200 Hz | 11,091 / 11,137 | the first 151 ms |
+| Bitter cells, 200 Hz | 29,298 / 29,296 | the first 151 ms |
+
+After that, rounding drift moves individual spikes: our engine sums whole synapse counts, and the reference sums 32-bit
+float weights. On our test laptop's built-in Intel Iris Xe graphics, the engine kept up with real time, even at about
+480,000 spikes per second.
+
 ## What it found (16 flies per brain)
 
 | Setup | Real wiring | Scrambled wiring |
@@ -68,8 +106,9 @@ were pre-registered: each plan was written before its runs existed.
 node tools/serve.mjs          # then open http://localhost:8765/
 ```
 
-There is no build step and no install, and it needs no server code. Any static server pointed at `web/` works. A
-WebGL2 browser is required for the 3D views.
+There is no build step and no install, and it needs no server code. Any static server pointed at `web/` works.
+- The 3D views need WebGL2.
+- The Operating table needs WebGPU: a recent Chrome or Edge on a desktop or laptop.
 
 ## Checks
 
@@ -83,16 +122,18 @@ npm run qa                    # Playwright screenshots of every view at 3 sizes 
 |---|---|
 | `tools/honesty_lint.mjs` | Fails on overclaiming words: "conscious", "uploaded", "sees", "tastes", "eats", a "dodge" that was luck. Also fails on third-party game names. | <!-- honesty-lint: quoted -->
 | `tools/validate_data.mjs` | Checks the schema, the 8 runs' files and the spike order. Recomputes all 52 scoreboard numbers. |
-| `tests/` | Property-based tests (node:test + fast-check). They cover the timeline mapping, spike windows, the activity kernel, the degree-preserving shuffle, k/n formatting and the scoreboard (properties P1 to P6 in the design). |
+| `tests/` | Property-based tests (node:test + fast-check). They cover the timeline mapping, spike windows, the activity kernel, the degree-preserving shuffle, k/n formatting, the scoreboard, the live brain's connection pack, its scramble and its snip (properties P1 to P9 in the design). |
+| `tools/validate_live_ref.py` + `tools/validate_live.mjs` | Run the runs' PyTorch simulator and the WebGPU engine on the same random input, compare every neuron's spike counts, and write `web/data/live/validation.json` (shown on the Evidence page). |
 
 ## How it is built
 
 ```
 .kiro/      steering (product, tech, structure, science honesty), the Lab spec (requirements, design, tasks), hooks
-web/        the static app: index.html, js/ (lab, brain jar, timeline, scoreboard), arena/ (the replay engine),
-            data/ (written by tools/export_data.py and tools/export_brain.py)
-engine/     the simulation (sim/), the 8 recorded runs (runs/), the offline brain renderer (brain/), RESULTS.md
-tools/      exporters, checks, local server, screenshot QA
+web/        the static app: index.html, js/ (lab, brain jar, timeline, scoreboard), js/live/ (the WebGPU engine, the
+            connection decoder, the Operating table), arena/ (the replay engine), data/ (written by the tools/export_*)
+engine/     the simulation (sim/, with mcns_lib.py that builds the MaleCNS graph), the 8 recorded runs (runs/),
+            the offline brain renderer (brain/), RESULTS.md
+tools/      exporters (export_data.py, export_brain.py, export_live.py), checks, the live-engine check, local server, QA
 tests/      property tests
 ```
 

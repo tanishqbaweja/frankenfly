@@ -42,3 +42,12 @@
   - [ ] 7.2 `tools/qa_screens.mjs`: Playwright screenshots of every view at 3 sizes, reviewed at full size. _Requirements: R8.5_
   - [ ] 7.3 Performance pass: load budget, frame time, slow-GPU fallback, WebGL2 fallback. _Requirements: R1.1, R1.4_
   - [x] 7.4 README, CREDITS.md, LICENSE (MIT) and the Pages workflow; deploy and smoke-test the live URL. _Requirements: R1.1_
+
+- [x] 8. The Operating table (the whole brain, live)
+  - [x] 8.1 `tools/export_live.py`: rebuild the runs' graph, assert the hash and the somata order, write the pack and `live.json`. _Requirements: R9.1_
+  - [x] 8.2 `connections.js` and the module-worker decoder with progress and Cache Storage. _Requirements: R9.1, R9.2_
+  - [x] 8.3 `engine.js`: the WebGPU update, fix and deliver kernels, electrodes, disconnect, snip and scramble. _Requirements: R9.1, R9.3_
+  - [x]* 8.4 Property tests P7 to P9 (`tests/connections.test.mjs`). _Requirements: R9.3_
+  - [x] 8.5 The reference check against `sim.py` (`tools/validate_live_ref.py`, `tools/validate_live.mjs`) and the Evidence section. _Requirements: R9.5_
+  - [x] 8.6 The UI: gate, jar live mode, electrodes, surgery, read-outs and five experiments with measured numbers. _Requirements: R9.2–R9.4, R9.6_
+  - [x] 8.7 Deploy and a live smoke test: assemble, then the sugar, snip and bitter experiments with no errors. _Requirements: R9.1_

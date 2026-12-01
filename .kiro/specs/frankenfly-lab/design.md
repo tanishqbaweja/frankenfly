@@ -129,3 +129,37 @@ source}` and is rendered as two columns (real, scrambled). The changed row flash
   [t0, t1], and that the scoreboard numbers match the recomputation.
 - `tools/qa_screens.mjs` takes Playwright screenshots of every view at 1920×1080, 1366×768 and 390×844, so they can be
   checked by eye before release.
+
+## The Operating table (R9)
+
+- **Data.** `tools/export_live.py` writes the pack and `live.json` (constants, electrodes, read-outs, groups to
+  silence):
+  - it rebuilds the graph with `engine/sim/mcns_lib.build_graph`;
+  - it asserts the runs' graph hash and the somata order;
+  - it writes CSR out-rows as LEB128 varints: degrees, delta-coded targets, zigzag signed counts.
+- **Decoder** (`web/js/live/decode.worker.js`, a module worker). It fetches with progress and keeps the pack in Cache
+  Storage under its SHA-256. It decodes into one uint32 per connection (`connections.js`): an 18-bit target and a
+  14-bit signed count, about 102 MB.
+- **Engine** (`web/js/live/engine.js`, WebGPU).
+  - Every connection has the same delay, D = 18 steps. So a chunk of D steps needs only the previous chunk's spikes.
+    That is sim.py's exact trick.
+  - Per chunk, three dispatches in one compute pass:
+    - `update`: one thread per neuron runs D steps in sim.py's order, consumes and zeroes its input slots, and
+      appends a spike list;
+    - `fix`: builds the indirect dispatch size;
+    - `deliver`: one workgroup per firing neuron does atomic integer adds into the next chunk's slots.
+  - Driven neurons have no refractory period (Shiu's `poi()`).
+  - Random kicks come from a hash of (neuron, step, seed), which the reference check reproduces in numpy.
+- **Pacing** (`table.js`). The brain time due is wall time × speed. The engine never runs more than 40 chunks ahead,
+  and never has more than two submissions in flight. Activity is read back through two staging buffers, stamped with a
+  chunk count.
+- **Surgery** (`connections.js`, pure). The scramble is a Fisher-Yates swap of targets only. A snip zeroes the counts of
+  the chosen connections. Disconnect is a per-neuron flag that `deliver` skips.
+
+### Correctness properties (continued)
+| # | Property |
+|---|---|
+| P7 | `decodePack` rebuilds exactly the rows, targets and signed counts that the exporter encoded; `pack` round-trips. |
+| P8 | The scramble keeps every row's length and counts and every neuron's in-degree, and it is deterministic per seed. |
+| P9 | `snip` zeroes exactly the connections from set A to set B, changes nothing else, and is idempotent. |
+| R9.5 | The engine reproduces `sim.py`: spike totals within 0.5%, and every neuron's counts identical while rounding has not yet diverged (`tools/validate_live.mjs`). |

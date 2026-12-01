@@ -40,3 +40,14 @@ Everything in the git history after the prior-work commit. That covers:
 - the data exporters and checkers in `tools/`;
 - the tests;
 - the `.kiro` steering, specs and hooks.
+
+## Added later from the same prior work
+
+- `engine/sim/mcns_lib.py` is the MaleCNS graph builder the recorded runs used, unchanged (md5
+  cb2602225c19bfa67d6f92fe59d1e1cd). It was copied in for the Operating table, so that `tools/export_live.py` rebuilds
+  exactly the runs' graph and checks it against their hash.
+- Everything else the Operating table uses was built for Kiroween:
+  - the WebGPU engine;
+  - the connection pack and its exporter;
+  - the reference check against `engine/sim/sim.py`;
+  - the UI.

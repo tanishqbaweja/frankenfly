@@ -36,7 +36,7 @@ try {
     });
     const { LiveBrain } = await import('./js/live/engine.js');
     const brain = await LiveBrain.create(meta, rowptr, edges);
-    const out = { adapter: brain.info.architecture || brain.info.vendor || '?', protocols: {} };
+    const out = { adapter: [brain.info.vendor, brain.info.architecture].filter(Boolean).join(' ') || '?', protocols: {} };
     for (const p of protos) {
       brain.reset();
       brain.setSeed(p.seed);

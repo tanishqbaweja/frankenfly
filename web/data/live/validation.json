@@ -1,7 +1,7 @@
 {
  "graph_hash": "83022c98aa471d9c031d7f8bcb3f78cdb57f145c51412d4212299ae27c8dc091",
  "window_ms": 50.400000000000006,
- "adapter": "gen-12lp",
+ "adapter": "intel gen-12lp",
  "reference": "engine/sim/sim.py (the recorded runs' simulator), PyTorch, CPU, the same Poisson kicks",
  "protocols": {
   "sugar_mouth_200Hz": {

@@ -121,3 +121,24 @@ the numbers.
 3. All controls SHALL work by keyboard and have visible focus. Colour SHALL never be the only carrier of meaning.
 4. WHEN the visitor prefers reduced motion THEN the system SHALL drop the idle rotation and the lightning effects.
 5. The layout SHALL work from 360 px to 2560 px wide.
+
+### R9: The Operating table (the whole brain, live)
+**User story:** As a visitor, I want to run the real wiring myself, not only watch recordings, so that I can test what
+its neurons do with my own input and my own cuts.
+#### Acceptance criteria
+1. WHEN the visitor presses "Assemble the brain" THEN the system SHALL download the full MaleCNS v1.0 connection list
+   (every connection the recorded runs used) and run it in the browser with the runs' model and settings (Shiu et al.
+   2024 LIF, weight scale 0.6).
+2. Nothing of the live brain SHALL download before that press. WHEN WebGPU, or a large enough GPU buffer, is missing
+   THEN the system SHALL say so and point to the Lab.
+3. The system SHALL let the visitor:
+   - switch electrodes on sensory cell groups at a chosen rate;
+   - scramble the wiring (keeping degrees);
+   - snip the direct danger-to-escape connections;
+   - disconnect cell types (Shiu's silencing);
+   - pause, reset and change the speed.
+4. The system SHALL show live firing rates of the read-out neurons the runs used, and live activity of all 166,700
+   neurons in the brain jar, colouring the cells our electrodes drive as ours.
+5. The engine SHALL be checked against the runs' simulator (`engine/sim/sim.py`) on the same random input, and the
+   result SHALL be published on the Evidence view.
+6. Every number on an experiment card SHALL come from runs of this engine, and the card SHALL say so.
