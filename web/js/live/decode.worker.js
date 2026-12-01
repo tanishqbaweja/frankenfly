@@ -18,22 +18,46 @@ async function fetchBytes(url, sha, expect, onBytes) {
       }
     } catch (e) { /* fall through to the network */ }
   }
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url.split('/').pop()}: HTTP ${res.status}`);
-  const out = new Uint8Array(expect);
-  let off = 0;
-  const rd = res.body.getReader();
-  for (;;) {
-    const { done, value } = await rd.read();
-    if (done) break;
-    if (off + value.length > expect) throw new Error(`${url.split('/').pop()}: larger than expected`);
-    out.set(value, off);
-    off += value.length;
-    onBytes(value.length);
-  }
-  if (off !== expect) throw new Error(`${url.split('/').pop()}: ${off} of ${expect} bytes`);
+  const out = await download(url, expect, onBytes);
   if (cache) { try { await cache.put(key, new Response(out)); } catch (e) { /* quota: fine */ } }
   return out;
+}
+
+// A download that stalls (no bytes for STALL_MS) is aborted and tried again, up to three times; the progress it had
+// reported is taken back. Without this, a stalled connection left the bar frozen for good.
+const STALL_MS = 15000;
+async function download(url, expect, onBytes) {
+  const name = url.split('/').pop();
+  for (let attempt = 1; ; attempt++) {
+    const ctl = new AbortController();
+    let lastAt = Date.now(), counted = 0;
+    const watch = setInterval(() => { if (Date.now() - lastAt > STALL_MS) ctl.abort(); }, 1000);
+    try {
+      const res = await fetch(url, { signal: ctl.signal, cache: attempt > 1 ? 'reload' : 'default' });
+      if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+      const out = new Uint8Array(expect);
+      let off = 0;
+      const rd = res.body.getReader();
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        lastAt = Date.now();
+        if (off + value.length > expect) throw new Error(`${name}: larger than expected`);
+        out.set(value, off);
+        off += value.length;
+        counted += value.length;
+        onBytes(value.length);
+      }
+      if (off !== expect) throw new Error(`${name}: ${off} of ${expect} bytes`);
+      return out;
+    } catch (e) {
+      onBytes(-counted);
+      const stalled = ctl.signal.aborted, network = e instanceof TypeError;
+      if (attempt >= 3 || !(stalled || network)) throw stalled ? new Error(`${name}: the download stalled three times`) : e;
+    } finally {
+      clearInterval(watch);
+    }
+  }
 }
 
 self.onmessage = async (ev) => {
