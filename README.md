@@ -60,6 +60,10 @@ level, just the brain:
   - *Snip* the direct connections from the danger cells to the escape neurons.
   - *Disconnect* a cell type: Shiu et al.'s silencing, where the cells still fire but reach no one.
 - **The jar.** Every flash in it is a real simulated spike. Cells our electrodes drive glow amber.
+- **Any cell type.** Drive any of MaleCNS's 11,751 named cell types at any rate, or add any type as a read-out lane.
+  This is open territory: the result is the model's answer, and we have not checked those one by one.
+- **Links.** Every experiment has its own link (`#table/stripes`, `#table/snip`, …). A teacher can send a class straight
+  to one, and it runs as soon as the brain is assembled.
 
 Eight experiments are one click away. Each was measured beforehand, 4 runs each (1 s, or 1.5 s with the stripes):
 
