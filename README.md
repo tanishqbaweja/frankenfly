@@ -10,7 +10,7 @@ https://tanishqbaweja.github.io/frankenfly/#tour · Kiroween 2026, Frankenstein 
 
 | The Lab: recorded runs, taken apart | The Operating table: the whole brain, live |
 |---|---|
-| ![The Lab: a recorded run, the brain jar, the spike timeline and the switchboard](docs/lab.jpg) | ![The Operating table: moving stripes switch on the walking neurons, live](docs/table.jpg) |
+| ![The Lab: a recorded run replays; the fly touches a coin and its tongue neuron flashes in the brain jar](docs/lab.gif) | ![The Operating table, live: switch on the left eye's danger cells and both escape neurons fire](docs/live.gif) |
 
 ### Three minutes, three links
 
