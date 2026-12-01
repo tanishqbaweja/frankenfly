@@ -41,4 +41,4 @@
   - [x] 7.1 `tools/honesty_lint.mjs`, run over `web/` and the README. _Requirements: R8.1_
   - [ ] 7.2 `tools/qa_screens.mjs`: Playwright screenshots of every view at 3 sizes, reviewed at full size. _Requirements: R8.5_
   - [ ] 7.3 Performance pass: load budget, frame time, slow-GPU fallback, WebGL2 fallback. _Requirements: R1.1, R1.4_
-  - [ ] 7.4 README, CREDITS.md, LICENSE (MIT) and the Pages workflow; deploy and smoke-test the live URL. _Requirements: R1.1_
+  - [x] 7.4 README, CREDITS.md, LICENSE (MIT) and the Pages workflow; deploy and smoke-test the live URL. _Requirements: R1.1_
