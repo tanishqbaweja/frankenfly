@@ -67,7 +67,7 @@ export class OperatingTable {
 
   async show() {
     this.visible = true;
-    if (this.jar) this.jar.setPaused(false);
+    this._jarPause();
     if (!this._gated) { this._gated = true; await this._gate(); } else this._gateLinkNote();
     if (this.brain && this._resume) this.setRunning(true);
     this._followHash();
@@ -95,7 +95,7 @@ export class OperatingTable {
 
   hide() {
     this.visible = false;
-    if (this.jar) this.jar.setPaused(true);
+    this._jarPause();
     if (this.brain) { this._resume = this.running; this.setRunning(false); }
   }
 
@@ -207,8 +207,14 @@ export class OperatingTable {
     this.jar = new BrainJar($('tjar'), $('tjarTags'), { reducedMotion: this.reduced });
     await this.jar.init();
     this.jar.setLive(this.meta);
-    this.jar.setPaused(!this.visible);
+    // the jar draws only while it is on screen: the brain and the jar share the graphics card, and an unseen jar
+    // drawing 166,700 neurons slowed the silencing screen (below it) from about 20 s to over a minute on a large window
+    this._jarOnScreen = true;
+    new IntersectionObserver(([e]) => { this._jarOnScreen = e.isIntersecting; this._jarPause(); }).observe($('tjarWrap'));
+    this._jarPause();
   }
+
+  _jarPause() { if (this.jar) this.jar.setPaused(!this.visible || !this._jarOnScreen); }
 
   // ---------- controls ----------
   _build() {
