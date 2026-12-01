@@ -29,14 +29,24 @@ export function varints(buf, n, out) {
   return out;
 }
 
-/** The three exported streams (tools/export_live.py) -> { rowptr: Uint32Array(n+1), edges: Uint32Array(nnz) }. */
-export function decodePack(bDeg, bCol, bWgt, n, nnz) {
+/** The exported streams (tools/export_live.py) -> { rowptr: Uint32Array(n+1), edges: Uint32Array(nnz) }. perm
+ * (Uint32Array(n), optional): the targets were written as numbers in a locality order; perm[k] is number k's graph
+ * index. The returned edges always hold graph indices. */
+export function decodePack(bDeg, bCol, bWgt, n, nnz, perm = null) {
   const deg = varints(bDeg, n, new Uint32Array(n));
   const rowptr = new Uint32Array(n + 1);
   for (let i = 0; i < n; i++) rowptr[i + 1] = rowptr[i] + deg[i];
   if (rowptr[n] !== nnz) throw new Error(`degrees sum to ${rowptr[n]}, expected ${nnz}`);
   const edges = varints(bCol, nnz, new Uint32Array(nnz));
   for (let i = 0; i < n; i++) for (let e = rowptr[i] + 1; e < rowptr[i + 1]; e++) edges[e] += edges[e - 1];
+  if (perm) {
+    if (perm.length !== n) throw new Error(`perm has ${perm.length} entries, expected ${n}`);
+    for (let e = 0; e < nnz; e++) {
+      const k = edges[e];
+      if (k >= n) throw new Error('a target number is out of range');
+      edges[e] = perm[k];
+    }
+  }
   let p = 0;                                     // weights straight into each pack (no second large array)
   for (let e = 0; e < nnz; e++) {
     let b = bWgt[p++], z = b & 0x7f;

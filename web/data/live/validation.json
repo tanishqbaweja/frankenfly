@@ -9,22 +9,22 @@
    "hz": 200,
    "ms": 504,
    "spikes_ref": 11091,
-   "spikes_live": 11137,
-   "identical_windows": 3,
-   "identical_ms": 151.2,
-   "matched_spike_fraction": 0.8266,
+   "spikes_live": 11091,
+   "identical_windows": 10,
+   "identical_ms": 504,
+   "matched_spike_fraction": 1,
    "readouts": {
     "MN9_L": {
      "ref_hz": 71.4,
-     "live_hz": 67.5
+     "live_hz": 71.4
     },
     "Foxglove_R": {
      "ref_hz": 79.4,
-     "live_hz": 71.4
+     "live_hz": 79.4
     },
     "Bluebell_L": {
      "ref_hz": 2,
-     "live_hz": 4
+     "live_hz": 2
     },
     "Bluebell_R": {
      "ref_hz": 21.8,
@@ -49,38 +49,38 @@
     },
     {
      "ref": 1407,
-     "live": 1403,
-     "neurons_differ": 72
+     "live": 1407,
+     "neurons_differ": 0
     },
     {
      "ref": 1122,
-     "live": 917,
-     "neurons_differ": 244
+     "live": 1122,
+     "neurons_differ": 0
     },
     {
      "ref": 957,
-     "live": 1026,
-     "neurons_differ": 237
+     "live": 957,
+     "neurons_differ": 0
     },
     {
      "ref": 1204,
-     "live": 1039,
-     "neurons_differ": 341
+     "live": 1204,
+     "neurons_differ": 0
     },
     {
      "ref": 991,
-     "live": 1143,
-     "neurons_differ": 343
+     "live": 991,
+     "neurons_differ": 0
     },
     {
      "ref": 1033,
-     "live": 1156,
-     "neurons_differ": 355
+     "live": 1033,
+     "neurons_differ": 0
     },
     {
      "ref": 1212,
-     "live": 1288,
-     "neurons_differ": 267
+     "live": 1212,
+     "neurons_differ": 0
     }
    ]
   },
@@ -161,10 +161,10 @@
    "hz": 200,
    "ms": 201.6,
    "spikes_ref": 29298,
-   "spikes_live": 29296,
-   "identical_windows": 3,
-   "identical_ms": 151.2,
-   "matched_spike_fraction": 0.9998,
+   "spikes_live": 29298,
+   "identical_windows": 4,
+   "identical_ms": 201.6,
+   "matched_spike_fraction": 1,
    "readouts": {},
    "windows": [
     {
@@ -184,8 +184,8 @@
     },
     {
      "ref": 21609,
-     "live": 21607,
-     "neurons_differ": 6
+     "live": 21609,
+     "neurons_differ": 0
     }
    ]
   }

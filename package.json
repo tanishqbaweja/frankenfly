@@ -10,9 +10,10 @@
     "test": "node --test \"tests/*.test.mjs\"",
     "lint:honesty": "node tools/honesty_lint.mjs",
     "validate": "node tools/validate_data.mjs",
-    "check": "npm run lint:honesty && npm run validate && npm test",
+    "check": "npm run lint:honesty && npm run validate && npm run syntax && npm test",
     "export": "py -I tools/export_data.py",
-    "qa": "node tools/qa_screens.mjs"
+    "qa": "node tools/qa_screens.mjs",
+    "syntax": "node tools/check_syntax.mjs"
   },
   "devDependencies": {
     "fast-check": "^3.23.2"

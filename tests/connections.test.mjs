@@ -44,6 +44,24 @@ test('P7: decodePack rebuilds the exporter streams exactly', () => {
   }));
 });
 
+test('P7: decodePack maps targets written in a locality order back to graph indices', () => {
+  fc.assert(fc.property(brain.chain((b) => fc.record({ b: fc.constant(b), seed: fc.integer() })), ({ b, seed }) => {
+    // a random permutation: number k is graph neuron perm[k]; the exporter writes rank[target], ascending per row
+    const perm = Array.from({ length: b.n }, (_, i) => i);
+    let s = seed >>> 0;
+    for (let i = b.n - 1; i > 0; i--) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; const j = s % (i + 1); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+    const rank = new Array(b.n);
+    perm.forEach((g, k) => { rank[g] = k; });
+    const rows = b.rows.map((r) => r.map(([t, c]) => [rank[t], c]));
+    const { bDeg, bCol, bWgt, nnz, sorted } = encode({ n: b.n, rows });
+    const { rowptr, edges } = decodePack(bDeg, bCol, bWgt, b.n, nnz, Uint32Array.from(perm));
+    sorted.forEach((r, i) => r.forEach(([k, c], j) => {
+      assert.equal(targetOf(edges[rowptr[i] + j]), perm[k]);
+      assert.equal(countOf(edges[rowptr[i] + j]), c);
+    }));
+  }));
+});
+
 test('P8: the scramble keeps every out-row (length and counts) and every in-degree; only targets move', () => {
   fc.assert(fc.property(brain, fc.integer(), (b, seed) => {
     const { bDeg, bCol, bWgt, nnz } = encode(b);

@@ -174,7 +174,7 @@
         the brain, our electrodes, and your scalpel.</p>
       <ul class="facts">
         <li>Checked spike for spike against our simulator</li>
-        <li>About 50 MB to download, once</li>
+        <li>About 40 MB to download, once</li>
         <li>Needs WebGPU (Chrome or Edge)</li>
       </ul>
       <button class="reanimate" id="assemble" type="button">
@@ -324,7 +324,7 @@
       <a class="btn" href="#lab/brain-real/walk-cut/senses-plugged/go">Real wiring</a>
       <a class="btn" href="#lab/brain-scrambled/walk-cut/senses-plugged/go">Scrambled</a></div></li>
     <li><span class="n">4</span><div><h2>Put the whole brain on the table</h2>
-      <p>All 166,700 neurons running live on your graphics card. The first time, press "Assemble the brain" (about 50 MB).
+      <p>All 166,700 neurons running live on your graphics card. The first time, press "Assemble the brain" (about 40 MB).
         The same moving stripes then switch on its walking neurons in front of you.</p>
       <a class="btn" href="#table/stripes">Open it</a></div></li>
     <li><span class="n">5</span><div><h2>What keeps it still?</h2>
@@ -391,10 +391,11 @@
     it is the same model as the recorded runs, we gave it and the runs' own simulator (PyTorch) exactly the same random
     input, then compared every neuron's spike count in every 50.4 ms window.</p>
   <div id="liveCheck"><p class="mono">Loading the check…</p></div>
-  <div class="callout"><strong>Why it drifts at all.</strong> Our engine adds up a neuron's input as whole synapse counts;
-    the reference adds each synapse's weight as a 32-bit decimal number. The two sums can differ in the last digit. When
-    a neuron sits right at its threshold, that can move one spike by a step, and in a busy network the change spreads.
-    Spike totals stay within 0.4%. Rerun the check with <code>tools/validate_live_ref.py</code> and
+  <div class="callout"><strong>Why it could drift.</strong> On our test laptop, every neuron's spikes match for the whole
+    check. On other graphics cards they may drift after a while: a GPU's shader compiler can round one multiply-and-add
+    slightly differently, and a neuron sitting exactly at its threshold then fires one step early or late. In a busy
+    network that change spreads. An earlier build of this same kernel did exactly that after 151 ms, with spike totals
+    still within 0.4%. Rerun the check with <code>tools/validate_live_ref.py</code> and
     <code>tools/validate_live.mjs</code>.</div>
 </section>
 
@@ -428,8 +429,9 @@
   <h2>The live brain on your GPU</h2>
   <ul>
     <li><b>The data.</b> All 25,582,837 connections of MaleCNS v1.0 among its 166,700 neurons, rebuilt exactly as the
-      runs built them and checked against their graph hash. Each neuron's targets are delta-coded, which makes 47 MB to
-      download, plus 2.6 MB of recorded stripe input. Your browser caches them after the first visit.</li>
+      runs built them and checked against their graph hash. The neurons are renumbered so that connected cells sit close
+      (by cell type, then by position), and each neuron's targets are delta-coded. That makes about 36 MB to download,
+      plus 2.7 MB of recorded stripe input. Your browser caches them after the first visit.</li>
     <li><b>The engine.</b> The same model and settings as the runs. Every connection has the same 1.8 ms delay, so the
       engine runs 18 steps of 0.1 ms in one pass. Every neuron updates on its own GPU thread, and then one workgroup per
       firing neuron delivers its spikes to its targets. On our test laptop's built-in graphics (Intel Iris Xe) it kept

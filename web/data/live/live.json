@@ -30,12 +30,16 @@
    "sha256": "0ebed37efc0f15a2f0010063e6abe3310bd7b0d1c64ec6cee2ba2386a6cd762a"
   },
   "col.bin": {
-   "bytes": 40951803,
-   "sha256": "2eec42241722dc18c3ddeecc7446dafea821e0c19c471520c0522f3f7a4d1475"
+   "bytes": 32038996,
+   "sha256": "ba7a42b59d60a9e34655142592e3d490e1e96e93034c0ca24c177355c6564f2f"
   },
   "wgt.bin": {
    "bytes": 25723102,
-   "sha256": "c0883c7e693abe383234f5a4c1d13e4882cc5cdc619b7372d0247f7dbe834f6e"
+   "sha256": "eada44a7bf7bd967834292874d8fda23b18a5554666d3588515d0fbdec271d05"
+  },
+  "perm.bin": {
+   "bytes": 666800,
+   "sha256": "d6a0cccc8f69d0f88fecde7554094437583a6f8d2caa9211100dadd4332d9059"
   },
   "stripes.bin": {
    "bytes": 7536348,
@@ -14528,8 +14532,8 @@
  "encoding": {
   "varint": "LEB128, little-endian base-128",
   "deg": "out-degree per neuron, graph order",
-  "col": "targets per row ascending; first absolute, then differences",
+  "col": "targets per row as numbers in the locality order (ascending; first absolute, then differences); perm.bin (uint32 per number) gives each number's graph index",
   "wgt": "signed synapse count, zigzag ((w << 1) ^ (w >> 31))"
  },
- "built_s": 47.0
+ "built_s": 50.3
 }

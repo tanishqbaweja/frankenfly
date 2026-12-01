@@ -40,7 +40,7 @@ self.onmessage = async (ev) => {
   const { base, meta } = ev.data;
   try {
     const { n, nnz, files } = meta;
-    const names = ['deg.bin', 'col.bin', 'wgt.bin'].concat(files['stripes.bin'] ? ['stripes.bin'] : []);
+    const names = ['deg.bin', 'col.bin', 'wgt.bin'].concat(files['perm.bin'] ? ['perm.bin'] : [], files['stripes.bin'] ? ['stripes.bin'] : []);
     const total = names.reduce((a, f) => a + files[f].bytes, 0);
     let got = 0, last = 0;
     const tick = (k) => {
@@ -48,9 +48,12 @@ self.onmessage = async (ev) => {
       const now = performance.now();
       if (now - last > 80) { last = now; self.postMessage({ type: 'progress', phase: 'download', done: got, total }); }
     };
-    const [bDeg, bCol, bWgt, bStr] = await Promise.all(names.map((f) => fetchBytes(`${base}${f}`, files[f].sha256, files[f].bytes, tick)));
+    const bufs = await Promise.all(names.map((f) => fetchBytes(`${base}${f}`, files[f].sha256, files[f].bytes, tick)));
+    const by = Object.fromEntries(names.map((f, k) => [f, bufs[k]]));
     self.postMessage({ type: 'progress', phase: 'decode', done: total, total });
-    const { rowptr, edges } = decodePack(bDeg, bCol, bWgt, n, nnz);
+    const bPerm = by['perm.bin'], bStr = by['stripes.bin'];
+    const perm = bPerm ? new Uint32Array(bPerm.buffer, bPerm.byteOffset, bPerm.byteLength >> 2) : null;
+    const { rowptr, edges } = decodePack(by['deg.bin'], by['col.bin'], by['wgt.bin'], n, nnz, perm);
     const stripes = bStr ? new Uint32Array(bStr.buffer, bStr.byteOffset, bStr.byteLength >> 2) : null;
     self.postMessage({ type: 'done', rowptr, edges, stripes }, [rowptr.buffer, edges.buffer].concat(stripes ? [stripes.buffer] : []));
   } catch (e) {

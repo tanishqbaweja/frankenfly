@@ -40,6 +40,17 @@ OUT = ROOT / "web" / "data" / "live"
 GROUPS_JSON = ROOT / "web" / "data" / "brain" / "groups.json"
 
 
+def morton(p):
+    """3D Morton (Z-order) code of non-negative 16-bit integer coordinates p[:, 0..2]."""
+    def spread(x):
+        x = x & 0xFFFF
+        r = np.zeros_like(x)
+        for i in range(16):
+            r |= ((x >> i) & 1) << (3 * i)
+        return r
+    return spread(p[:, 0]) | (spread(p[:, 1]) << 1) | (spread(p[:, 2]) << 2)
+
+
 def varint(v):
     """LEB128 varints of non-negative ints (uint32 range), vectorised."""
     v = np.asarray(v, np.uint64)
@@ -157,16 +168,30 @@ def main(fdir, cache, run_inputs, assets, inputs_npz):
     som, _ = brp.read(assets / "somata.brp")
     assert len(som["body"]) == n and np.array_equal(som["body"].astype(np.int64), g["ids"]), "somata order differs"
 
-    # CSR by presynaptic neuron, targets ascending within each row
-    order = np.lexsort((post, pre))
-    pre_s, post_s, w_s = pre[order], post[order], cnt[order]
+    # Targets are written in a locality order (cell type, then soma position on a 3D Morton curve): connected neurons get
+    # nearby numbers, so the per-row gaps shrink and the download drops by about 11 MB. perm[k] = the graph index of
+    # target number k; the browser maps every decoded target back through perm.bin, so the engine sees graph indices.
+    pos = som["pos"].astype(np.int64).reshape(-1, 3)
+    ty = N.sort_values("idx")["type"].astype(str).to_numpy()
+    perm = np.lexsort((morton(pos), ty)).astype(np.int64)
+    rank = np.empty(n, np.int64)
+    rank[perm] = np.arange(n)
+    tnew = rank[post]
+
+    # CSR by presynaptic neuron (graph order), targets ascending in the locality order within each row
+    order = np.lexsort((tnew, pre))
+    pre_s, post_s, t_s, w_s = pre[order], post[order], tnew[order], cnt[order]
     deg = np.bincount(pre_s, minlength=n).astype(np.int64)
     start = np.cumsum(deg) - deg
-    d = post_s.copy()
-    d[1:] -= post_s[:-1]
+    d = t_s.copy()
+    d[1:] -= t_s[:-1]
     rows = deg > 0
-    d[start[rows]] = post_s[start[rows]]                       # each row's first target is absolute
+    d[start[rows]] = t_s[start[rows]]                          # each row's first target is absolute
     assert (d[np.setdiff1d(np.arange(len(d)), start[rows])] > 0).all(), "duplicate connections in a row"
+    # self-check, whole stream: undo the deltas row by row, map back through perm, compare with the graph
+    csum = np.cumsum(d)
+    back = csum - np.repeat(np.concatenate([[0], csum])[start], deg)      # sum of d over [row start, e]
+    assert np.array_equal(perm[back], post_s), "the target stream does not decode back to the graph"
 
     b_deg, b_col, b_wgt = varint(deg), varint(d), varint(zigzag(w_s))
     # self-check: decode the first rows and a late slice exactly
@@ -178,7 +203,7 @@ def main(fdir, cache, run_inputs, assets, inputs_npz):
 
     OUT.mkdir(parents=True, exist_ok=True)
     files = {}
-    for name, b in (("deg.bin", b_deg), ("col.bin", b_col), ("wgt.bin", b_wgt)):
+    for name, b in (("deg.bin", b_deg), ("col.bin", b_col), ("wgt.bin", b_wgt), ("perm.bin", perm.astype("<u4"))):
         raw = b.tobytes()
         (OUT / name).write_bytes(raw)
         files[name] = dict(bytes=len(raw), sha256=sha(raw))
@@ -230,7 +255,8 @@ def main(fdir, cache, run_inputs, assets, inputs_npz):
                        f_poi=250.0, kick_mV=68.75, delay_steps=18, refractory_steps=22),
         files=files, electrodes=electrodes, readouts=readouts, silence=silence, stripes=stripes, n_types=n_types,
         encoding=dict(varint="LEB128, little-endian base-128", deg="out-degree per neuron, graph order",
-                      col="targets per row ascending; first absolute, then differences",
+                      col="targets per row as numbers in the locality order (ascending; first absolute, then "
+                          "differences); perm.bin (uint32 per number) gives each number's graph index",
                       wgt="signed synapse count, zigzag ((w << 1) ^ (w >> 31))"),
         built_s=round(time.time() - t0, 1))
     (OUT / "live.json").write_text(json.dumps(meta, indent=1))

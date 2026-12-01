@@ -17,7 +17,7 @@ https://tanishqbaweja.github.io/frankenfly/#tour · Kiroween 2026, Frankenstein 
 1. **[Cut our walking trigger](https://tanishqbaweja.github.io/frankenfly/#lab/brain-real/walk-cut/senses-plugged/go):** a
    recorded fly starts walking on its own walking neurons. 16/16 flies do; with a scrambled brain, 0/16.
 2. **[The whole brain, live](https://tanishqbaweja.github.io/frankenfly/#table/stripes):** press *Assemble the brain*
-   (about 50 MB, once), and the same moving stripes switch on its walking neurons on your graphics card. This needs
+   (about 40 MB, once), and the same moving stripes switch on its walking neurons on your graphics card. This needs
    WebGPU (Chrome or Edge); other browsers get a 23-second recording.
 3. **[Find the backup route](https://tanishqbaweja.github.io/frankenfly/#table/screen-escape):** the page silences 40
    cell types one at a time, and finds the relay that still drives the escape neuron when its direct line is cut.
@@ -111,12 +111,14 @@ the browser engine exactly the same random input, and compared every neuron's sp
 | Input | Spikes, simulator / live | Every neuron identical for |
 |---|---|---|
 | Danger cells, left eye, 8 Hz | 3,057 / 3,057 | all 504 ms |
-| Sugar cells, mouthparts, 200 Hz | 11,091 / 11,137 | the first 151 ms |
-| Bitter cells, 200 Hz | 29,298 / 29,296 | the first 151 ms |
+| Sugar cells, mouthparts, 200 Hz | 11,091 / 11,091 | all 504 ms |
+| Bitter cells, 200 Hz | 29,298 / 29,298 | all 202 ms |
 
-After that, rounding drift moves individual spikes: our engine sums whole synapse counts, and the reference sums 32-bit
-float weights. On our test laptop's built-in Intel Iris Xe graphics, the engine kept up with real time, even at about
-480,000 spikes per second.
+This was measured on our test laptop's Intel Iris Xe graphics.
+- **The match can depend on the GPU.** A tiny floating-point detail, such as whether the GPU's shader compiler fuses a
+  multiply and an add, can move one spike that sits right at threshold, and in a busy network the change spreads. An
+  earlier build of this same kernel diverged that way after 151 ms, with totals still within 0.4%. Other GPUs may too.
+- **Speed.** On the same laptop the engine kept up with real time, even at about 480,000 spikes per second.
 
 ## What it found (16 flies per brain)
 
