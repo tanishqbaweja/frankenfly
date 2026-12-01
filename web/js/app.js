@@ -118,6 +118,9 @@ async function reanimate() {
   state.started = true;
   $('intro').hidden = true;
   $('endCard').hidden = true;
+  // Reanimate from the switchboard below: bring the arena back into view for the replay
+  const at = $('arenaFrame').getBoundingClientRect().top;
+  if (at < 0 || at > innerHeight * 0.6) $('arenaFrame').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   const poster = $('poster'); if (poster) poster.hidden = true;
   $('reanimate').classList.remove('pulse');
   $('loading').hidden = false;
