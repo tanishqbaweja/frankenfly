@@ -65,9 +65,15 @@ async function onSwitch(key, val) {
 }
 
 // ---------- reanimate ----------
+const HAS_GL2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
+
 async function reanimate() {
   const sel = selection();
   if (!sel) return;
+  if (!HAS_GL2) {
+    toast('This browser has no WebGL2, so the 3D replay cannot run here. The scoreboard and the Evidence view still show every result.');
+    return;
+  }
   state.started = true;
   $('intro').hidden = true;
   const poster = $('poster'); if (poster) poster.hidden = true;
@@ -124,9 +130,35 @@ function wirePlayer() {
   });
 }
 
+// slow-GPU guard: if playback runs under ~30 fps for two seconds, switch once to the light look (no post passes)
+const frameTimes = [];
+let lastFrame = performance.now(), lightened = false;
+async function lighten() {
+  lightened = true;
+  const now = arena.now();
+  arena.look = 'v1';
+  if (jar) jar.renderer.setPixelRatio(1);
+  try {
+    await arena.load(current.run);
+    if (now) arena.seekSim(now.t);
+    arena.play();
+    toast('Switched to a lighter look for smoother playback on this device.');
+  } catch (e) { /* superseded by a newer load */ }
+}
+
 // the per-frame bridge: arena clock -> timeline, brain jar, player label
 function tick() {
+  const tNow = performance.now();
+  const dtMs = tNow - lastFrame; lastFrame = tNow;
   const now = arena && arena.ready ? arena.now() : null;
+  if (now && !now.paused && !lightened && !document.hidden && current) {
+    frameTimes.push(dtMs);
+    if (frameTimes.length > 120) frameTimes.shift();
+    if (frameTimes.length === 120) {
+      const med = [...frameTimes].sort((x, y) => x - y)[60];
+      if (med > 34) lighten();
+    }
+  } else frameTimes.length = 0;
   if (now && neuro) {
     timeline.draw(now.t);
     if (jar) jar.update(now.t);
@@ -194,8 +226,7 @@ async function boot() {
   requestAnimationFrame(tick);
   // the brain jar loads in parallel; the Lab works without it if WebGL2 is missing
   const canvas = $('jar');
-  const gl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
-  if (!gl2) {
+  if (!HAS_GL2) {
     $('jarSub').textContent = 'needs WebGL2, which this browser does not offer';
     return;
   }
