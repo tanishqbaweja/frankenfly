@@ -1,6 +1,7 @@
 // The Operating Table: the whole MaleCNS v1.0 brain running live on the visitor's GPU (engine.js), with our electrodes,
 // surgery tools, live read-outs (scope.js) and five experiments. Nothing downloads until "Assemble the brain".
 import { Scope } from './scope.js';
+import { SpikeAudio } from './audio.js';
 import { bolts } from '../fx.js';
 import { SCREENS, candidates, setWiring, setCondition, runScreen } from './screen.js';
 
@@ -51,6 +52,8 @@ export class OperatingTable {
   constructor({ reduced = false, hasGL2 = true } = {}) {
     this.reduced = reduced;
     this.hasGL2 = hasGL2;
+    this.audio = new SpikeAudio();
+    this._listen = null;         // the read-out lane whose spikes click, or null
     this.visible = false;
     this.running = false;
     this.speed = 1;
@@ -68,6 +71,7 @@ export class OperatingTable {
   async show() {
     this.visible = true;
     this._jarPause();
+    if (this._listen) this.audio.start().catch(() => { /* the browser wants a new click */ });
     if (!this._gated) { this._gated = true; await this._gate(); } else this._gateLinkNote();
     if (this.brain && this._resume) this.setRunning(true);
     this._followHash();
@@ -96,6 +100,7 @@ export class OperatingTable {
   hide() {
     this.visible = false;
     this._jarPause();
+    this.audio.stop();
     if (this.brain) { this._resume = this.running; this.setRunning(false); }
   }
 
@@ -283,6 +288,14 @@ export class OperatingTable {
       <p class="what">${x.what}</p><p class="watch"><b>Watch:</b> ${x.watch}</p>
       <button type="button" class="btn">Set it up</button></article>`).join('');
     $('expGrid').querySelectorAll('.exp').forEach((el) => el.querySelector('button').addEventListener('click', () => this.runExperiment(el.dataset.id)));
+    // Listen: the read-out lanes, as an electrophysiology rig's audio monitor
+    $('tListen').innerHTML = '<option value="">off</option>'
+      + this.scope.channels.map((c) => `<option value="${c.key}">${c.label}</option>`).join('');
+    $('tListen').addEventListener('change', async () => {
+      const k = $('tListen').value || null;
+      if (!k) { this._listen = null; this.audio.stop(); return; }
+      try { await this.audio.start(); this._listen = k; } catch (e) { $('tListen').value = ''; $('tstatus').textContent = `No sound: ${e.message}.`; }
+    });
     this.driveOn = false;
     $('driveType').addEventListener('change', () => { if (this._typeOf($('driveType').value) !== null && !this.driveOn) this.driveOn = true; this._applyDrive(); });
     $('driveTog').addEventListener('click', () => { this.driveOn = !this.driveOn; this._applyDrive(); });
@@ -629,6 +642,10 @@ export class OperatingTable {
     const tMs = r.chunk * CHUNK_MS;
     if ((this.on.stripes || 0) > 0) this._stripesTick();
     this.scope.push(tMs, r.counts, ms);
+    if (this._listen) {                                 // the audio monitor: one click per spike of that lane
+      const lane = this.scope.channels.find((c) => c.key === this._listen);
+      if (lane && lane.idx.length) { let s = 0; for (const i of lane.idx) s += r.counts[i]; this.audio.clicks(s, ms / this.speed); }
+    }
     if (this.jar) this.jar.pushLive(r.counts);
     let s = 0, act = 0;
     const c = r.counts;

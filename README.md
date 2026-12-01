@@ -74,6 +74,9 @@ level, just the brain:
     of moving sky stripes in a recorded run.
 - **Read-outs.** Live traces of the neurons the runs read: the escape neurons, the tongue neuron, the walking neurons
   and the stop-signal candidates.
+  - **Listen** turns any lane into an audio monitor, as on an electrophysiology rig: one click per spike. The rate
+    you hear is the model's. Spikes are read back in short windows, so the click times inside each window are spread
+    at random.
 - **Surgery while it runs.**
   - *Scramble* the wiring.
   - *Snip* the direct connections from the danger cells to the escape neurons.

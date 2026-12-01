@@ -80,3 +80,4 @@
     - the jar draws only while it is on screen, which took the silencing screen at 1800x1200 from 70 to 233 s down to 20 s, and the README and gallery screenshots were retaken;
     - if the brain still falls behind real time, the jar drops to 30 fps for the visit (at 1800x1200, 0.54 to 1.04x became a steady 1.00x).
     _Requirements: R9.1, R9.4_
+  - [x] 9.7 Listen. An audio monitor on any read-out lane gives one click per spike (Web Audio, off until chosen). The rate is the model's, and the click times are spread inside each read-back window, as the tooltip says. Checked: listening to the left escape neuron during looming gave 78.8 clicks/s against its measured ~78 Hz. _Requirements: R9.4_
