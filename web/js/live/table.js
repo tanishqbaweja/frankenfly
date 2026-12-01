@@ -126,25 +126,25 @@ export class OperatingTable {
   async assemble() {
     if (this.started) return;
     this.started = true;
-    // the live layout opens at once: the glass brain fills with its neurons as the wiring downloads (a reveal, not
-    // activity), the controls wait dimmed, and the run starts when the brain is on the graphics card
-    if (!this._built) this._build();
-    $('tableGate').hidden = true;
-    $('tableLive').hidden = false;
-    $('tableLive').classList.add('assembling');
-    this._inert('.tcontrols, .texps, .tscreen', true);
-    $('tableHint').hidden = true;
-    $('tveil').hidden = false;
-    this.scope._resize();
     const msg = (m, f) => {
       $('tveilMsg').textContent = m;
       $('tveilBar').style.width = `${Math.round(f * 100)}%`;
       this._reveal = f;
       if (this.jar) this.jar.setReveal(f);
     };
-    $('tveilSub').textContent = `${this.meta.n.toLocaleString('en-US')} neurons · ${this.meta.nnz.toLocaleString('en-US')} connections`;
-    msg('Assembling the brain', 0.02);
     try {
+      // the live layout opens at once: the glass brain fills with its neurons as the wiring downloads (a reveal, not
+      // activity), the controls wait dimmed, and the run starts when the brain is on the graphics card
+      if (!this._built) this._build();
+      $('tableGate').hidden = true;
+      $('tableLive').hidden = false;
+      $('tableLive').classList.add('assembling');
+      this._inert('.tcontrols, .texps, .tscreen', true);
+      $('tableHint').hidden = true;
+      $('tveil').hidden = false;
+      this.scope._resize();
+      $('tveilSub').textContent = `${this.meta.n.toLocaleString('en-US')} neurons · ${this.meta.nnz.toLocaleString('en-US')} connections`;
+      msg('Assembling the brain', 0.02);
       const jarP = this._initJar().then(() => { if (this.jar) this.jar.setReveal(this._reveal || 0); }).catch(() => null);
       const { rowptr, edges, stripes } = await new Promise((res, rej) => {
         const w = new Worker('js/live/decode.worker.js', { type: 'module' });
@@ -181,7 +181,8 @@ export class OperatingTable {
       this._inert('.tcontrols, .texps, .tscreen', false);
       $('tableLive').hidden = true;
       $('tableGate').hidden = false;
-      $('gateNote').textContent = `Could not assemble the brain: ${e.message}`;
+      $('gateNote').textContent = `Could not assemble the brain: ${e.message}. Reload the page and try again.`;
+      console.error(e);
     }
   }
 
