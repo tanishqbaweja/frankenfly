@@ -188,7 +188,12 @@ export class OperatingTable {
       this._inert('.tcontrols, .texps, .tscreen', false);
       $('tableLive').hidden = true;
       $('tableGate').hidden = false;
-      $('gateNote').textContent = `Could not assemble the brain: ${e.message}. Reload the page and try again.`;
+      $('gateNote').textContent = `Could not assemble the brain: ${e.message}. Reload to try again. The recording here shows `
+        + 'what it does, and a recent Chrome or Edge on a desktop or laptop runs it live.';
+      const v = $('gateVideo');
+      v.closest('.gate-rec').classList.add('no-gpu');
+      v.play().catch(() => { /* autoplay refused: the controls are there */ });
+      if (this.brain) { this.brain.destroy(); this.brain = null; }
       console.error(e);
     }
   }

@@ -18,6 +18,7 @@ const WG = 256;              // update workgroup size
 const DWG = 64;              // deliver workgroup size
 const MAXD = 65535;          // max workgroups per indirect dispatch (deliver loops over the rest)
 const CAP = 1 << 20;         // "steps since last spike" saturates here (sim.py CAP)
+const firstLine = (m) => String(m).split('\n')[0].slice(0, 160);
 
 const COMMON = /* wgsl */`
 struct Params { n: u32, seed: u32, D: u32, R: u32, am: f32, asyn: f32, cc: f32, v0: f32,
@@ -161,7 +162,19 @@ export class LiveBrain {
     const device = await adapter.requestDevice({
       requiredLimits: { maxStorageBufferBindingSize: Math.max(need, 134217728), maxBufferSize: Math.max(need, 268435456) },
     });
-    return new LiveBrain(device, meta, rowptr, edges, adapter.info || {}, stripes);
+    // a browser whose WebGPU rejects our shaders or buffers says so here, instead of running a brain that never fires
+    device.pushErrorScope('out-of-memory');
+    device.pushErrorScope('validation');
+    let brain = null, thrown = null;
+    try { brain = new LiveBrain(device, meta, rowptr, edges, adapter.info || {}, stripes); } catch (e) { thrown = e; }
+    const invalid = await device.popErrorScope();
+    const oom = await device.popErrorScope();
+    const bad = thrown || invalid || oom;
+    if (bad) {
+      device.destroy();
+      throw new Error(`this browser's WebGPU refused the brain (${firstLine(bad.message || bad)})`);
+    }
+    return brain;
   }
 
   constructor(device, meta, rowptr, edges, info, stripes) {
@@ -170,7 +183,11 @@ export class LiveBrain {
     this.info = info;
     this.n = meta.n;
     this.lost = null;
-    device.lost.then((l) => { this.lost = l.message || 'device lost'; });
+    device.lost.then((l) => { this.lost = this.lost || l.message || 'device lost'; });
+    // a GPU error while running stops the loop with the reason, like a lost device (table.js shows it)
+    device.addEventListener('uncapturederror', (ev) => {
+      if (!this.lost) this.lost = firstLine(ev.error?.message || 'a WebGPU error');
+    });
     const C = meta.constants;
     this.D = C.delay_steps;
     const dt = C.dt_ms;
