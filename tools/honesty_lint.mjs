@@ -7,8 +7,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FILES = ['web/index.html', 'web/data/setups.json', 'README.md', 'engine/RESULTS.md',
-  ...fs.readdirSync(path.join(ROOT, 'web/js')).filter((f) => f.endsWith('.js')).map((f) => `web/js/${f}`)];
+const FILES = ['web/index.html', 'web/data/setups.json', 'web/data/live/live.json', 'README.md', 'engine/RESULTS.md',
+  ...fs.readdirSync(path.join(ROOT, 'web/js')).filter((f) => f.endsWith('.js')).map((f) => `web/js/${f}`),
+  ...fs.readdirSync(path.join(ROOT, 'web/js/live')).filter((f) => f.endsWith('.js')).map((f) => `web/js/live/${f}`)];
 
 const RULES = [
   { id: 'conscious', re: /\bconscious(ness)?\b/i, why: 'never claim consciousness' },

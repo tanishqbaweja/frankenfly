@@ -393,6 +393,58 @@ export class BrainJar {
     this.aFly.needsUpdate = true; this.aOurs.needsUpdate = true;
   }
 
+  /** Live mode (the Operating Table): activity comes from the live engine, not from a recording. Cells our electrodes
+   * drive glow in our hazard colour; every other cell in its family colour. meta: live.json. */
+  setLive(meta) {
+    this.live = true;
+    this.neuro = null;
+    this.roIdx = this.roNeurons.map((x) => (this.groups[x.label] ? this.groups[x.label].idx[0] : -1));
+    this.liveRo = new Float32Array(this.roNeurons.length);
+    this.electrodeOf = new Int8Array(this.actFly.length).fill(-1);
+    Object.keys(meta.electrodes).forEach((k, j) => { for (const i of meta.electrodes[k].idx) this.electrodeOf[i] = j; });
+    const c = this.cables;
+    c.eyes.presentTarget = 0; c.walk.presentTarget = 0;
+    c.danger.cutTarget = 0; c.sugar.cutTarget = 0;
+    c.danger.presentTarget = 0; c.sugar.presentTarget = 0;
+    this.liveDrive = { danger: 0, sugar: 0, eyes: 0, walk: 0 };
+    this._clearAct();
+  }
+
+  /** Which electrodes are on ({ key: hz }): our cables plug in while they drive the brain. */
+  setLiveElectrodes(on) {
+    const any = (keys) => keys.some((k) => (on[k] || 0) > 0);
+    const danger = any(['danger_L', 'danger_R']), taste = any(['sugar_mouth', 'sugar_leg', 'bitter']);
+    this.cables.danger.presentTarget = danger ? 1 : 0;
+    this.cables.sugar.presentTarget = taste ? 1 : 0;
+    this.tags.danger.textContent = 'DANGER cells · our electrode';
+    this.tags.sugar.textContent = any(['bitter']) && !any(['sugar_mouth', 'sugar_leg']) ? 'BITTER cells · our electrode'
+      : any(['bitter']) ? 'SUGAR + BITTER · our electrodes' : 'SUGAR cells · our electrode';
+    this.liveDrive = { danger: danger ? 1 : 0, sugar: taste ? 1 : 0, eyes: 0, walk: 0 };
+  }
+
+  /** One window of live spike counts per neuron (graph order). */
+  pushLive(counts) {
+    const fly = this.actFly, ours = this.actOurs, el = this.electrodeOf;
+    for (let i = 0; i < counts.length; i++) {
+      const c = counts[i];
+      if (c === 0) continue;
+      if (el[i] >= 0) ours[i] = Math.min(2, ours[i] + c * 0.8);
+      else fly[i] = Math.min(3, fly[i] + c * 0.9);
+    }
+    const wall = this.clock ? this.clock.elapsedTime : 0;
+    for (let k = 0; k < this.roNeurons.length; k++) {
+      const gi = this.roIdx[k];
+      if (gi < 0 || !counts[gi]) continue;
+      this.liveRo[k] = Math.min(3, this.liveRo[k] + counts[gi] * 0.55);
+      const w = this.roPulseWall[k]; w.push(wall); if (w.length > 3) w.shift();
+    }
+  }
+
+  clearLive() { this._clearAct(); if (this.liveRo) this.liveRo.fill(0); for (const w of this.roPulseWall) w.length = 0; }
+
+  /** Skip rendering while the jar's view is hidden. */
+  setPaused(p) { this.paused = !!p; }
+
   /** Called every animation frame with the arena clock (sim seconds) or null when nothing plays. */
   update(t) {
     this._t = t;
@@ -416,7 +468,17 @@ export class BrainJar {
     for (const i of this._dirty || []) { this.actFly[i] = 0; this.actOurs[i] = 0; }
     this._dirty = new Set();
     const drive = { danger: 0, sugar: 0, eyes: 0, walk: 0 };
-    if (this.neuro && t !== null && t !== undefined) {
+    if (this.live) {
+      // live: decay the activity pushed by pushLive()
+      const k = Math.exp(-dt / 0.14), fly = this.actFly, ours = this.actOurs;
+      for (let i = 0; i < fly.length; i++) {
+        if (fly[i] !== 0) fly[i] = fly[i] > 0.004 ? fly[i] * k : 0;
+        if (ours[i] !== 0) ours[i] = ours[i] > 0.004 ? ours[i] * k : 0;
+      }
+      const kr = Math.exp(-dt / 0.1);
+      for (let j = 0; j < this.roNeurons.length; j++) { this.liveRo[j] *= kr; this.roAct[j] = this.liveRo[j]; }
+      Object.assign(drive, this.liveDrive);
+    } else if (this.neuro && t !== null && t !== undefined) {
       const back = this.lastT !== null && t < this.lastT - 1e-6;
       if (back) for (const w of this.roPulseWall) w.length = 0;
       for (const { arr, idx } of this.cellMap) {
@@ -489,11 +551,22 @@ export class BrainJar {
       put(el, c.tagAt, c.present);
     }
     put(this.tags.flyWalk, this.flyWalkAt, this.cables.walk.cut);
+    const placed = [];
     for (const f of this.fireTags || []) {
       let best = -1, act = 0;
       for (const k of f.ks) if (this.roAct[k] > act) { act = this.roAct[k]; best = k; }
       if (best < 0 || act < 0.08) { f.el.style.opacity = 0; continue; }
       put(f.el, this.roSoma[best].clone().add(new THREE.Vector3(0, 0.55, 0)), Math.min(1, act * 0.9));
+      // neighbouring read-outs (tongue neuron and stop candidates sit close together): stack their tags, never overlap
+      const x = parseFloat(f.el.style.left), w = f.el.offsetWidth || 120, h = f.el.offsetHeight || 18;
+      let y = parseFloat(f.el.style.top);
+      for (let g = 0; g < placed.length + 1; g++) {
+        const hit = placed.find((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 2);
+        if (!hit) break;
+        y = hit.y + h + 4;
+      }
+      f.el.style.top = `${y}px`;
+      placed.push({ x, y, w, h });
     }
   }
 
@@ -501,9 +574,11 @@ export class BrainJar {
     const tick = () => {
       const dt = Math.min(0.1, this.clock.getDelta());
       const wall = this.clock.elapsedTime;
-      this.controls.update();
-      this._frame(wall, dt);
-      this.renderer.render(this.scene, this.camera);
+      if (!this.paused) {
+        this.controls.update();
+        this._frame(wall, dt);
+        this.renderer.render(this.scene, this.camera);
+      }
       this._raf = requestAnimationFrame(tick);
     };
     tick();

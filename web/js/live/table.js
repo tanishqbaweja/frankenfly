@@ -1,0 +1,340 @@
+// The Operating Table: the whole MaleCNS v1.0 brain running live on the visitor's GPU (engine.js), with our electrodes,
+// surgery tools, live read-outs (scope.js) and five experiments. Nothing downloads until "Assemble the brain".
+import { Scope } from './scope.js';
+import { bolts } from '../fx.js';
+
+const CHUNK_MS = 1.8;
+const $ = (id) => document.getElementById(id);
+
+const ELECTRODES = {
+  sugar_mouth: { label: 'Sugar · mouthparts', sub: 'LB3b + LB3c sugar cells: the cells our coin rule drove', max: 300 },
+  sugar_leg: { label: 'Sugar · legs', sub: 'LgLG4 leg sugar cells', max: 300 },
+  bitter: { label: 'Bitter · mouthparts', sub: 'LB1 bitter cells: never used in the recorded runs', max: 300 },
+  danger_L: { label: 'Danger · left eye', sub: 'LC4 + LPLC2 looming cells: our shortcut drove these', max: 40 },
+  danger_R: { label: 'Danger · right eye', sub: 'LC4 + LPLC2 looming cells', max: 40 },
+};
+const DISCONNECT = {
+  GF: 'Escape neurons (giant fibres)', DNg100: 'Walking neurons (DNg100)', stop: 'Stop-signal candidates',
+  MN9: 'Tongue neurons (MN9)', danger: 'All danger cells',
+};
+// Every number below was measured with this engine: 4 runs of 1 s of brain time each (different random input).
+// They are what to expect, not a promise: the read-outs show the run in front of you.
+const EXPERIMENTS = [
+  { id: 'sugar', title: 'Sugar on the mouthparts', on: { sugar_mouth: 200 },
+    what: 'Drive the mouthpart sugar cells at 200 Hz: the same input our coin rule used in the recorded runs.',
+    watch: 'The tongue neuron (MN9) fires at about 75 Hz, and so does one stop-signal candidate (Foxglove).' },
+  { id: 'loom', title: 'Looming on the left', on: { danger_L: 8 },
+    what: "Drive the left eye's danger cells at 8 Hz each: the level our shortcut used.",
+    watch: 'Both escape neurons fire, the left one harder: about 78 Hz left, 45 Hz right.' },
+  { id: 'snip', title: 'Cut the direct line', on: { danger_L: 8 }, snip: true,
+    what: 'Same looming, but snip all 311 direct connections from the danger cells to the escape neurons.',
+    watch: 'The left escape neuron drops to about 9 Hz. The right one stays at about 45 Hz: its drive came through longer routes.' },
+  { id: 'scramble', title: 'Scramble the wiring', on: { sugar_mouth: 200 }, scramble: true,
+    what: 'Same sugar input, but every connection goes to a random partner. Each neuron keeps its number of connections.',
+    watch: 'The tongue neuron stays silent: the routes that carried sugar to it are gone.' },
+  { id: 'bitter', title: 'Where the model breaks', on: { bitter: 200 },
+    what: 'Drive the mouthpart bitter cells at 200 Hz. The recorded runs never used them.',
+    watch: 'Activity runs away across the brain within a fraction of a second. Real flies do not seize up from bitter food: this model has no adaptation and treats every synapse alike.' },
+];
+
+export class OperatingTable {
+  constructor({ reduced = false, hasGL2 = true } = {}) {
+    this.reduced = reduced;
+    this.hasGL2 = hasGL2;
+    this.visible = false;
+    this.running = false;
+    this.speed = 1;
+    this.gen = 0;
+    this.inflight = 0;
+    this.simTarget = 0;
+    this.lastChunk = 0;
+    this.hist = [];            // [brain ms, spikes, active neurons, window ms]
+    this.pace = [];            // [wall ms, brain ms]
+    this.on = {};
+    this.started = false;
+    requestAnimationFrame((t) => this._loop(t));
+  }
+
+  async show() {
+    this.visible = true;
+    if (this.jar) this.jar.setPaused(false);
+    if (!this._gated) { this._gated = true; await this._gate(); }
+    if (this.brain && this._resume) this.setRunning(true);
+  }
+
+  hide() {
+    this.visible = false;
+    if (this.jar) this.jar.setPaused(true);
+    if (this.brain) { this._resume = this.running; this.setRunning(false); }
+  }
+
+  async _gate() {
+    $('assemble').addEventListener('click', () => this.assemble());
+    try {
+      this.meta = await (await fetch('data/live/live.json')).json();
+    } catch (e) {
+      $('gateNote').textContent = `Could not load the brain's description: ${e.message}`;
+      $('assemble').disabled = true;
+      return;
+    }
+    let ok = !!navigator.gpu;
+    if (ok) {
+      try {
+        const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+        ok = !!a && a.limits.maxStorageBufferBindingSize >= this.meta.nnz * 4 && a.limits.maxBufferSize >= this.meta.nnz * 4;
+      } catch (e) { ok = false; }
+    }
+    if (!ok) {
+      $('assemble').disabled = true;
+      $('gateNote').innerHTML = 'This needs <b>WebGPU</b> with room for a 100 MB buffer, which this browser or device does not '
+        + 'offer. Try a recent Chrome or Edge on a desktop or laptop. The <a href="#lab">Lab</a> replays still work here.';
+    }
+  }
+
+  async assemble() {
+    if (this.started) return;
+    this.started = true;
+    $('assemble').hidden = true;
+    $('gateProgress').hidden = false;
+    const msg = (m, f) => { $('gateMsg').textContent = m; $('gateBar').style.width = `${Math.round(f * 100)}%`; };
+    msg('Downloading the wiring', 0.02);
+    try {
+      const jarP = this._initJar().catch(() => null);      // the jar is optional (needs WebGL2)
+      const { rowptr, edges } = await new Promise((res, rej) => {
+        const w = new Worker('js/live/decode.worker.js', { type: 'module' });
+        w.onmessage = (ev) => {
+          const d = ev.data;
+          if (d.type === 'progress') {
+            if (d.phase === 'download') msg(`Downloading the wiring · ${Math.floor(100 * d.done / d.total)}%`, 0.85 * d.done / d.total);
+            else msg(`Stitching ${this.meta.nnz.toLocaleString('en-US')} connections`, 0.88);
+          } else if (d.type === 'done') { w.terminate(); res(d); } else if (d.type === 'error') { w.terminate(); rej(new Error(d.message)); }
+        };
+        w.onerror = (e) => rej(new Error(e.message || 'the decoder failed'));
+        w.postMessage({ base: new URL('data/live/', location.href).href, meta: this.meta });
+      });
+      msg('Sending it to your graphics card', 0.93);
+      const { LiveBrain } = await import('./engine.js');
+      this.brain = await LiveBrain.create(this.meta, rowptr, edges);
+      await this.brain.done();
+      await jarP;
+      msg('Charging', 1);
+      if (!this.reduced) { bolts($('tbolt'), { duration: 1100 }); await new Promise((r) => setTimeout(r, 900)); }
+      this._build();
+      $('tableGate').hidden = true;
+      $('tableLive').hidden = false;
+      this.scope._resize();
+      this.setRunning(true);
+    } catch (e) {
+      this.started = false;
+      $('gateProgress').hidden = true;
+      $('assemble').hidden = false;
+      $('gateNote').textContent = `Could not assemble the brain: ${e.message}`;
+    }
+  }
+
+  async _initJar() {
+    if (!this.hasGL2) { $('tjarSub').textContent = 'the 3D view needs WebGL2'; return; }
+    const { BrainJar } = await import('../brainjar.js');
+    this.jar = new BrainJar($('tjar'), $('tjarTags'), { reducedMotion: this.reduced });
+    await this.jar.init();
+    this.jar.setLive(this.meta);
+    this.jar.setPaused(!this.visible);
+  }
+
+  // ---------- controls ----------
+  _build() {
+    const m = this.meta;
+    const eh = Object.entries(ELECTRODES).filter(([k]) => m.electrodes[k]).map(([k, e]) => {
+      const n = m.electrodes[k].idx.length, hz = m.electrodes[k].hz;
+      return `<div class="erow" data-key="${k}">
+        <button type="button" class="etog" aria-pressed="false" aria-label="${e.label}: on or off"><i></i></button>
+        <div class="elabel"><b>${e.label}</b><span>${e.sub} · ${n} cells</span></div>
+        <input type="range" min="0" max="${e.max}" step="${e.max > 100 ? 5 : 1}" value="${hz}" aria-label="${e.label}: rate in Hz">
+        <output>${hz} Hz</output></div>`;
+    }).join('');
+    $('electrodes').innerHTML = eh;
+    $('electrodes').querySelectorAll('.erow').forEach((row) => {
+      const k = row.dataset.key, tog = row.querySelector('.etog'), rng = row.querySelector('input'), out = row.querySelector('output');
+      tog.addEventListener('click', () => this.setElectrode(k, tog.getAttribute('aria-pressed') !== 'true' ? +rng.value : 0));
+      rng.addEventListener('input', () => { out.textContent = `${rng.value} Hz`; if ((this.on[k] || 0) > 0) this.setElectrode(k, +rng.value); });
+    });
+    $('disconnect').innerHTML = Object.entries(DISCONNECT).filter(([k]) => m.silence[k]).map(([k, label]) =>
+      `<label class="chk"><input type="checkbox" data-key="${k}"><span>${label}</span></label>`).join('');
+    $('disconnect').querySelectorAll('input').forEach((c) => c.addEventListener('change', () => {
+      this.brain.setSilenced(c.dataset.key, c.checked); this._activeExp(null);
+    }));
+    $('snipBox').addEventListener('change', () => this.setSnip($('snipBox').checked));
+    document.querySelectorAll('#wiringSeg button').forEach((b) => b.addEventListener('click', () => this.setScramble(b.dataset.w === 'scrambled')));
+    $('rescramble').addEventListener('click', () => this.setScramble(true, true));
+    $('tPlay').addEventListener('click', () => this.setRunning(!this.running));
+    $('tReset').addEventListener('click', () => this.resetBrain());
+    document.querySelectorAll('#speedSeg button').forEach((b) => b.addEventListener('click', () => {
+      this.speed = +b.dataset.speed;
+      document.querySelectorAll('#speedSeg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }));
+    window.addEventListener('keydown', (ev) => {
+      if (!this.visible || !this.brain || ev.target.closest('input, textarea, button, select')) return;
+      if (ev.code === 'Space') { this.setRunning(!this.running); ev.preventDefault(); }
+    });
+    // read-outs: the neurons the recorded runs read
+    const g = (...ks) => ks.flatMap((k) => m.readouts[k] ? m.readouts[k].idx : []);
+    this.scope = new Scope($('scope'), [
+      { key: 'MN9', label: 'Tongue neuron', sub: 'MN9, left', colour: '#f6c34e', idx: g('MN9_L') },
+      { key: 'GF_L', label: 'Escape neuron, left', sub: 'giant fibre DNp01', colour: '#ef7462', idx: g('GF_L') },
+      { key: 'GF_R', label: 'Escape neuron, right', sub: 'giant fibre DNp01', colour: '#ff9d8a', idx: g('GF_R') },
+      { key: 'DNg100', label: 'Walking neurons', sub: 'DNg100, both sides', colour: '#7fd59b', idx: g('DNg100_L', 'DNg100_R') },
+      { key: 'STOP', label: 'Stop candidates', sub: 'Foxglove + Bluebell, right', colour: '#c49af2', idx: g('Foxglove_R', 'Bluebell_R') },
+    ]);
+    $('expGrid').innerHTML = EXPERIMENTS.map((x, i) => `<article class="exp" data-id="${x.id}">
+      <header><span class="n">${i + 1}</span><h3>${x.title}</h3></header>
+      <p class="what">${x.what}</p><p class="watch"><b>Watch:</b> ${x.watch}</p>
+      <button type="button" class="btn">Set it up</button></article>`).join('');
+    $('expGrid').querySelectorAll('.exp').forEach((el) => el.querySelector('button').addEventListener('click', () => this.runExperiment(el.dataset.id)));
+    this._syncUI();
+  }
+
+  setElectrode(k, hz) {
+    this.on[k] = hz;
+    this.brain.setElectrode(k, hz);
+    if (this.jar) this.jar.setLiveElectrodes(this.on);
+    this._activeExp(null);
+    this._syncUI();
+  }
+
+  setSnip(on) {
+    const m = this.meta;
+    const danger = [...m.electrodes.danger_L.idx, ...m.electrodes.danger_R.idx];
+    const cut = this.brain.snip('danger_gf', danger, m.silence.GF.idx, on);
+    $('snipCount').textContent = on ? `${cut} cut` : '';
+    $('snipBox').checked = on;
+    this._activeExp(null);
+  }
+
+  setScramble(on, reroll = false) {
+    if (!on && this.brain.scrambleSeed === null) return;
+    if (on && this.brain.scrambleSeed !== null && !reroll) return;
+    $('tstatus').textContent = on ? 'Rewiring 25,582,837 connections…' : 'Restoring the real wiring…';
+    setTimeout(() => {
+      this.brain.scramble(on ? (Math.random() * 2 ** 32) >>> 0 : null);
+      $('tstatus').textContent = '';
+      this._syncUI();
+    }, 30);
+    document.querySelectorAll('#wiringSeg button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.w === 'scrambled') === on)));
+    $('rescramble').hidden = !on;
+    this._activeExp(null);
+  }
+
+  setRunning(on) {
+    this.running = on && !!this.brain;
+    const b = $('tPlay');
+    if (b) {
+      b.setAttribute('aria-label', this.running ? 'Pause' : 'Run');
+      b.querySelector('path').setAttribute('d', this.running ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M7 5v14l12-7z');
+    }
+    this._lastNow = null;
+  }
+
+  resetBrain() {
+    this.gen++;
+    this.brain.reset();
+    this.simTarget = 0; this.lastChunk = 0; this.hist = []; this.pace = [];
+    this.scope.clear();
+    if (this.jar) this.jar.clearLive();
+  }
+
+  runExperiment(id) {
+    const x = EXPERIMENTS.find((e) => e.id === id);
+    const m = this.meta;
+    for (const k of Object.keys(m.electrodes)) {
+      const hz = x.on[k] || 0;
+      this.on[k] = hz;
+      this.brain.setElectrode(k, hz);
+      const row = document.querySelector(`.erow[data-key="${k}"]`);
+      if (row && hz) { row.querySelector('input').value = hz; row.querySelector('output').textContent = `${hz} Hz`; }
+    }
+    for (const k of Object.keys(m.silence)) this.brain.setSilenced(k, false);
+    document.querySelectorAll('#disconnect input').forEach((c) => { c.checked = false; });
+    const scr = !!x.scramble;
+    const fresh = () => {
+      this.brain.scrambleSeed = scr ? 0x5eed0001 : null;      // one upload: snip() applies scramble + snips together
+      const cut = this.brain.snip('danger_gf', [...m.electrodes.danger_L.idx, ...m.electrodes.danger_R.idx], m.silence.GF.idx, !!x.snip);
+      $('snipBox').checked = !!x.snip;
+      $('snipCount').textContent = x.snip ? `${cut} cut` : '';
+      document.querySelectorAll('#wiringSeg button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.w === 'scrambled') === scr)));
+      $('rescramble').hidden = !scr;
+      if (this.jar) this.jar.setLiveElectrodes(this.on);
+      this.resetBrain();
+      this._activeExp(id);
+      this._syncUI();
+      this.setRunning(true);
+      $('tstatus').textContent = '';
+    };
+    if (scr || this.brain.scrambleSeed !== null) { $('tstatus').textContent = scr ? 'Rewiring 25,582,837 connections…' : 'Restoring the real wiring…'; setTimeout(fresh, 30); } else fresh();
+    if (window.innerWidth < 1100) $('tjarWrap').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  _activeExp(id) {
+    this.exp = id;
+    document.querySelectorAll('#expGrid .exp').forEach((el) => el.classList.toggle('active', el.dataset.id === id));
+  }
+
+  _syncUI() {
+    document.querySelectorAll('.erow').forEach((row) => {
+      const on = (this.on[row.dataset.key] || 0) > 0;
+      row.querySelector('.etog').setAttribute('aria-pressed', String(on));
+      row.classList.toggle('on', on);
+    });
+    const any = Object.values(this.on).some((v) => v > 0);
+    $('tableHint').hidden = any;
+  }
+
+  // ---------- the loop ----------
+  _loop(now) {
+    requestAnimationFrame((t) => this._loop(t));
+    if (this.scope && this.visible) this.scope.draw();
+    const B = this.brain;
+    if (!B || !this.running || !this.visible) { this._lastNow = null; return; }
+    if (B.lost) { this.setRunning(false); $('tstatus').textContent = `The graphics card stopped the brain (${B.lost}). Reload the page to try again.`; return; }
+    const dtw = this._lastNow === null ? 0 : Math.min(100, now - this._lastNow);
+    this._lastNow = now;
+    this.simTarget = Math.min(this.simTarget + dtw * this.speed, B.simMs + 40 * CHUNK_MS);
+    const due = Math.floor(this.simTarget / CHUNK_MS) - B.chunks;
+    if (due <= 0 || this.inflight >= 2) return;
+    const k = Math.min(due, 40);
+    const gen = this.gen;
+    const st = B.run(k);
+    this.inflight++;
+    B.done().then(() => { this.inflight--; });
+    if (st) B.read(st).then((r) => { if (gen === this.gen) this._onCounts(r, now); });
+  }
+
+  _onCounts(r, now) {
+    const ms = (r.chunk - this.lastChunk) * CHUNK_MS;
+    this.lastChunk = r.chunk;
+    if (ms <= 0) return;
+    const tMs = r.chunk * CHUNK_MS;
+    this.scope.push(tMs, r.counts, ms);
+    if (this.jar) this.jar.pushLive(r.counts);
+    let s = 0, act = 0;
+    const c = r.counts;
+    for (let i = 0; i < c.length; i++) if (c[i]) { s += c[i]; act++; }
+    this.hist.push([tMs, s, act, ms]);
+    while (this.hist.length && this.hist[0][0] < tMs - 1000) this.hist.shift();
+    this.pace.push([performance.now(), tMs]);
+    while (this.pace.length > 2 && this.pace[0][0] < performance.now() - 1500) this.pace.shift();
+    if (!this._statT || performance.now() - this._statT > 250) { this._statT = performance.now(); this._stats(tMs); }
+  }
+
+  _stats(tMs) {
+    const h = this.hist, win = h.reduce((a, x) => a + x[3], 0) || 1;
+    const sps = h.reduce((a, x) => a + x[1], 0) / (win / 1000);
+    const act = h.length ? h[h.length - 1][2] : 0;
+    const p = this.pace;
+    const x = p.length > 1 ? (p[p.length - 1][1] - p[0][1]) / Math.max(1, p[p.length - 1][0] - p[0][0]) : 0;
+    const fmt = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)} M` : v >= 1e4 ? `${Math.round(v / 1e3)} k` : `${Math.round(v)}`;
+    $('tstats').innerHTML = `<span><b>${(tMs / 1000).toFixed(2)} s</b> brain time</span>`
+      + `<span><b>${x ? x.toFixed(2) : '0'}×</b> real time</span>`
+      + `<span><b>${fmt(sps)}</b> spikes / s</span>`
+      + `<span><b>${act.toLocaleString('en-US')}</b> neurons firing now</span>`;
+  }
+}

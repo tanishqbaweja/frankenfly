@@ -14,12 +14,26 @@ const state = { brain: 'real', walk: 'plugged', senses: 'plugged', started: fals
 let setups = null, arena = null, jar = null, timeline = null, current = null, neuro = null, prevSetup = null;
 
 // ---------- views ----------
-function showView() {
+const VIEWS = ['lab', 'table', 'evidence', 'how'];
+let table = null;
+function currentView() {
   const v = (location.hash.replace('#', '').split('/')[0]) || 'lab';
-  const view = ['lab', 'evidence', 'how'].includes(v) ? v : 'lab';
-  for (const id of ['lab', 'evidence', 'how']) $(`view-${id}`).hidden = id !== view;
+  return VIEWS.includes(v) ? v : 'lab';
+}
+async function openTable() {
+  if (!table) {
+    const { OperatingTable } = await import('./live/table.js');
+    table = table || new OperatingTable({ reduced, hasGL2: HAS_GL2 });
+  }
+  if (currentView() === 'table') table.show();
+}
+function showView() {
+  const view = currentView();
+  for (const id of VIEWS) $(`view-${id}`).hidden = id !== view;
   document.querySelectorAll('.nav a').forEach((a) => a.setAttribute('aria-current', a.dataset.view === view ? 'page' : 'false'));
   if (view === 'evidence') renderEvidence();
+  if (view === 'table') openTable(); else if (table) table.hide();
+  if (jar) jar.setPaused(view !== 'lab');
   if (view !== 'lab' && arena) arena.pause();
   if (view === 'lab' && state.started && arena && arena.ready && arena.now() && !arena.now().ended) { /* stay paused */ }
   window.scrollTo(0, 0);
@@ -43,7 +57,7 @@ function writeHash() {
 
 // ---------- switchboard ----------
 function renderSwitchboard() {
-  document.querySelectorAll('.knife button').forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.key] === b.dataset.val)));
+  document.querySelectorAll('#view-lab .knife button').forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.key] === b.dataset.val)));
   $('desc-brain').textContent = setups.brains[state.brain].text;
   $('desc-walk').textContent = setups.wires.walk[state.walk];
   $('desc-senses').textContent = setups.wires.senses[state.senses];
@@ -116,8 +130,8 @@ function wirePlayer() {
     const t = timeline.nextEventAfter(now.t);
     if (t !== null) { arena.seekSim(Math.max(now.t0, t - 0.25)); arena.play(); }
   });
-  document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
-    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  document.querySelectorAll('#player .seg button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#player .seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     arena.setRate(+b.dataset.rate);
   }));
   window.addEventListener('keydown', (ev) => {
@@ -216,7 +230,7 @@ async function boot() {
   const sel = selection();
   prevSetup = sel.setup;
   renderScoreboard($('scoreboard'), sel.setup);
-  document.querySelectorAll('.knife button').forEach((b) => b.addEventListener('click', () => onSwitch(b.dataset.key, b.dataset.val)));
+  document.querySelectorAll('#view-lab .knife button').forEach((b) => b.addEventListener('click', () => onSwitch(b.dataset.key, b.dataset.val)));
   arena = new Arena($('arena'));
   timeline = new Timeline($('timeline'), (t) => { arena.seekSim(t); });
   wirePlayer();
@@ -236,6 +250,7 @@ async function boot() {
     await jar.init();
     jar.setWires(state, neuro);
     if (neuro) jar.setRun(neuro);
+    jar.setPaused(currentView() !== 'lab');
   } catch (e) {
     console.error(e);
     $('jarSub').textContent = 'could not start the 3D view';

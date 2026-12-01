@@ -24,6 +24,7 @@
   </a>
   <nav class="nav" aria-label="Views">
     <a href="#lab" data-view="lab">Lab</a>
+    <a href="#table" data-view="table"><span class="long">Operating table</span><span class="short">Live</span> <i class="live-dot" aria-hidden="true"></i></a>
     <a href="#evidence" data-view="evidence">Evidence</a>
     <a href="#how" data-view="how">How it works</a>
   </nav>
@@ -146,6 +147,97 @@
       <span><span class="chip both">both</span> its spike, our action</span>
       <span><span class="chip luck">luck</span> not a reaction</span>
       <span id="scoreSource"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== OPERATING TABLE ============================== -->
+<section id="view-table" class="view optable" hidden aria-label="Operating table">
+  <div class="panel tgate" id="tableGate">
+    <canvas id="tbolt" aria-hidden="true"></canvas>
+    <div class="tgate-in">
+      <p class="chip live">Live</p>
+      <h1>The whole brain, <em>on the table</em>.</h1>
+      <p>All 166,700 neurons and 25,582,837 connections of the MaleCNS wiring map, running live on your graphics card.
+        It is the same neuron model as the recorded runs, with the same settings. No body and no level this time: just
+        the brain, our electrodes, and your scalpel.</p>
+      <ul class="facts">
+        <li>Checked spike for spike against our simulator</li>
+        <li>About 47 MB to download, once</li>
+        <li>Needs WebGPU (Chrome or Edge)</li>
+      </ul>
+      <button class="reanimate" id="assemble" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>Assemble the brain
+      </button>
+      <div class="gate-progress" id="gateProgress" hidden><div class="msg" id="gateMsg"></div><div class="gbar"><i id="gateBar"></i></div></div>
+      <p class="gate-note" id="gateNote"></p>
+    </div>
+  </div>
+
+  <div class="tlive" id="tableLive" hidden>
+    <div class="panel tjar-wrap" id="tjarWrap">
+      <div class="panel-h">Brain jar <span class="sub" id="tjarSub">all 166,700 neurons, live</span></div>
+      <div class="jar-legend" aria-hidden="true">
+        <div style="color:var(--jump)"><i style="background:var(--jump)"></i>escape neurons (GF)</div>
+        <div style="color:var(--go)"><i style="background:var(--go)"></i>walking neurons (DNg100)</div>
+        <div style="color:var(--stop)"><i style="background:var(--stop)"></i>stop-signal candidates</div>
+        <div style="color:var(--tongue)"><i style="background:var(--tongue)"></i>tongue neuron (MN9)</div>
+        <div style="color:var(--hazard)"><i style="background:var(--hazard)"></i>cells our electrodes drive</div>
+        <div style="color:#c7d0db"><i style="background:#c7d0db"></i>every other neuron, as it fires</div>
+      </div>
+      <div class="stage"><canvas id="tjar" aria-label="3D brain map with live activity: drag to rotate" role="img"></canvas>
+        <div class="table-hint" id="tableHint">Every electrode is off, so nothing fires: this model brain has no activity of
+          its own. Switch an electrode on, or set up an experiment.</div>
+      </div>
+      <div class="jar-tags" id="tjarTags"></div>
+      <div class="jar-credit">MaleCNS v1.0, Berg et al., Cell 2026 (CC BY 4.0)</div>
+    </div>
+
+    <div class="panel tcontrols">
+      <div class="panel-h">Electrodes <span class="sub">our input: random spikes at the rate you set</span></div>
+      <div class="electrodes" id="electrodes"></div>
+      <div class="panel-h">Surgery <span class="sub">change the brain while it runs</span></div>
+      <div class="surgery">
+        <div class="srow"><span class="slabel">Wiring</span>
+          <div class="knife" id="wiringSeg" role="group" aria-label="Wiring">
+            <button type="button" class="real" data-w="real" aria-pressed="true">Real</button>
+            <button type="button" class="scr" data-w="scrambled" aria-pressed="false">Scrambled</button>
+          </div>
+          <button type="button" class="btn small" id="rescramble" hidden>New shuffle</button>
+        </div>
+        <div class="srow"><span class="slabel">Snip</span>
+          <label class="chk"><input type="checkbox" id="snipBox"><span>Every direct connection from the danger cells to the escape neurons</span></label>
+          <span class="snip-count mono" id="snipCount"></span>
+        </div>
+        <div class="srow stack"><span class="slabel">Disconnect</span>
+          <div class="chks" id="disconnect"></div>
+        </div>
+        <p class="snote">Disconnecting is Shiu et al.'s silencing: the cells still fire, but their spikes reach no one.</p>
+      </div>
+      <div class="trun">
+        <button class="btn icon" id="tPlay" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button>
+        <button class="btn" id="tReset" type="button">Reset</button>
+        <div class="seg" id="speedSeg" role="group" aria-label="Brain speed">
+          <button type="button" data-speed="0.1" aria-pressed="false">0.1×</button>
+          <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+          <button type="button" data-speed="1" aria-pressed="true">Real time</button>
+        </div>
+      </div>
+      <p class="tstatus" id="tstatus" role="status"></p>
+    </div>
+
+    <div class="panel tscope">
+      <div class="panel-h">Read-outs <span class="sub">the neurons the recorded runs read, live</span></div>
+      <div class="stage scope-stage"><canvas id="scope" aria-label="Live firing rates of the read-out neurons" role="img"></canvas></div>
+      <div class="tstats mono" id="tstats"></div>
+    </div>
+
+    <div class="panel texps">
+      <div class="panel-h">Experiments <span class="sub">set one up, then watch the read-outs and the jar</span></div>
+      <div class="exp-grid" id="expGrid"></div>
+      <p class="exp-note">The numbers on these cards come from four 1-second runs of each experiment in this engine, each
+        with different random input. Your run will differ a little.
+        The brain alone: no body, no level, and no learning.</p>
     </div>
   </div>
 </section>

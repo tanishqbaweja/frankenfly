@@ -1,0 +1,180 @@
+"""Export the whole MaleCNS v1.0 connectome for the Operating Table, the live in-browser simulation.
+
+It rebuilds the exact graph the recorded runs used (engine/sim/mcns_lib.build_graph: every connection among the bodies
+that have a superclass, autapses removed, signed by the presynaptic transmitter). It checks the graph's SHA-256 against
+the runs' frozen_settings.json and checks that the brain jar's 166,700 somata are in the same order. Then it writes
+web/data/live/:
+
+  live.json  model constants, the file list (bytes, sha256) and the named groups (electrodes, read-outs, cells to silence)
+  deg.bin    out-degree of every neuron, in graph order (LEB128 varints)
+  col.bin    each neuron's out-targets, ascending, delta-coded per row (the first one absolute) (LEB128 varints)
+  wgt.bin    the signed synapse count of each of those connections, same order (zigzag LEB128 varints)
+
+Usage (one Python 3.11 with numpy, pandas, pyarrow):
+  py -I tools/export_live.py <feather dir> <cache dir> <run inputs dir> <prior brain assets dir>
+    feather dir       the three MaleCNS v1.0 flat-connectome feathers (mcns_lib.FILES; downloaded if missing)
+    cache dir         where mcns_lib caches graph.npz + neurons.parquet
+    run inputs dir    a level run's inputs/ (frozen_settings.json, populations.json) from the recorded runs
+    prior assets dir  the brain renderer's assets/ (somata.brp with each soma's bodyId)
+"""
+import hashlib
+import json
+import pathlib
+import sys
+import time
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "engine" / "sim"))
+sys.path.insert(0, str(ROOT / "engine" / "brain" / "prep"))
+import mcns_lib as L  # noqa: E402  (prior work: the MaleCNS graph builder the runs used)
+import brp  # noqa: E402  (prior work: the BRP1 reader)
+
+OUT = ROOT / "web" / "data" / "live"
+GROUPS_JSON = ROOT / "web" / "data" / "brain" / "groups.json"
+
+
+def varint(v):
+    """LEB128 varints of non-negative ints (uint32 range), vectorised."""
+    v = np.asarray(v, np.uint64)
+    assert v.max(initial=0) < (1 << 32)
+    nb = np.ones(len(v), np.int64)
+    for s in (7, 14, 21, 28):
+        nb += (v >= (1 << s))
+    off = np.cumsum(nb) - nb
+    out = np.zeros(int(nb.sum()), np.uint8)
+    for j in range(5):
+        m = nb > j
+        b = ((v[m] >> np.uint64(7 * j)) & np.uint64(0x7F)).astype(np.uint8)
+        b |= np.where(nb[m] > j + 1, 0x80, 0).astype(np.uint8)
+        out[off[m] + j] = b
+    return out
+
+
+def unvarint(buf, n):
+    """Reference decoder (used to self-check the encoder on the real data)."""
+    out = np.zeros(n, np.uint64)
+    i = 0
+    for k in range(n):
+        x, s = 0, 0
+        while True:
+            b = int(buf[i]); i += 1
+            x |= (b & 0x7F) << s
+            if b < 0x80:
+                break
+            s += 7
+        out[k] = x
+    return out, i
+
+
+def zigzag(w):
+    w = np.asarray(w, np.int64)
+    return ((w << 1) ^ (w >> 63)).astype(np.uint64)
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def main(fdir, cache, run_inputs, assets):
+    t0 = time.time()
+    fdir, cache, run_inputs, assets = map(pathlib.Path, (fdir, cache, run_inputs, assets))
+    frozen = json.loads((run_inputs / "frozen_settings.json").read_text())
+    F = frozen.get("frozen", frozen)
+    pops_raw = (run_inputs / "populations.json").read_bytes()
+    pops = json.loads(pops_raw)
+
+    g, N = L.get_graph(str(fdir), str(cache))
+    n, pre, post, cnt = g["n"], g["pre"].astype(np.int64), g["post"].astype(np.int64), g["cnt"].astype(np.int64)
+    print(f"graph: {n} neurons, {len(pre)} connections, hash {g['hash'][:16]}", flush=True)
+    assert g["hash"] == F["graph_hash"], f"graph hash {g['hash']} differs from the runs' {F['graph_hash']}"
+    assert hashlib.md5(pops_raw).hexdigest() == F["populations_md5"], "populations.json is not the runs' file"
+
+    # the brain jar draws somata in graph order: check against the renderer's per-soma bodyIds
+    som, _ = brp.read(assets / "somata.brp")
+    assert len(som["body"]) == n and np.array_equal(som["body"].astype(np.int64), g["ids"]), "somata order differs"
+
+    # CSR by presynaptic neuron, targets ascending within each row
+    order = np.lexsort((post, pre))
+    pre_s, post_s, w_s = pre[order], post[order], cnt[order]
+    deg = np.bincount(pre_s, minlength=n).astype(np.int64)
+    start = np.cumsum(deg) - deg
+    d = post_s.copy()
+    d[1:] -= post_s[:-1]
+    rows = deg > 0
+    d[start[rows]] = post_s[start[rows]]                       # each row's first target is absolute
+    assert (d[np.setdiff1d(np.arange(len(d)), start[rows])] > 0).all(), "duplicate connections in a row"
+
+    b_deg, b_col, b_wgt = varint(deg), varint(d), varint(zigzag(w_s))
+    # self-check: decode the first rows and a late slice exactly
+    dd, _ = unvarint(b_deg, n)
+    assert np.array_equal(dd.astype(np.int64), deg)
+    k = 200_000
+    cc, _ = unvarint(b_col, k)
+    assert np.array_equal(cc.astype(np.int64), d[:k])
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    files = {}
+    for name, b in (("deg.bin", b_deg), ("col.bin", b_col), ("wgt.bin", b_wgt)):
+        raw = b.tobytes()
+        (OUT / name).write_bytes(raw)
+        files[name] = dict(bytes=len(raw), sha256=sha(raw))
+        print(f"  {name}: {len(raw) / 1048576:.1f} MB", flush=True)
+
+    # named groups, in graph indices
+    G = json.loads(GROUPS_JSON.read_text())["groups"]
+    taste = pops["taste"]
+
+    def idx(*names):
+        out = []
+        for nm in names:
+            out += G[nm]["idx"]
+        return sorted(set(int(i) for i in out))
+
+    electrodes = {
+        "sugar_mouth": dict(label="Sugar cells, mouthparts", idx=idx("mouth_sugar_L", "mouth_sugar_R"), hz=200,
+                            note="LB3b + LB3c labellar sugar cells, both sides: the cells our coin rule switched on (200 Hz)"),
+        "sugar_leg": dict(label="Sugar cells, legs", idx=idx("leg_sugar_L", "leg_sugar_R"), hz=200,
+                          note="LgLG4 leg sugar cells, both sides"),
+        "bitter": dict(label="Bitter cells, mouthparts", idx=sorted(int(i) for i in taste["bitter"]["idx"]), hz=200,
+                       note="labellar bitter cells (Shiu et al. 2024's set, mapped to MaleCNS: LB1a-d)"),
+        "danger_L": dict(label="Danger cells, left eye", idx=idx("LC4_L", "LPLC2_L"), hz=8,
+                         note="LC4 + LPLC2 looming-detector cells, left optic lobe: the cells our shortcut drove"),
+        "danger_R": dict(label="Danger cells, right eye", idx=idx("LC4_R", "LPLC2_R"), hz=8,
+                         note="LC4 + LPLC2 looming-detector cells, right optic lobe"),
+    }
+    readouts = {k: dict(label=G[k]["note"], idx=G[k]["idx"], family=G[k]["family"])
+                for k in ("GF_L", "GF_R", "MN9_L", "DNg100_L", "DNg100_R", "Foxglove_L", "Foxglove_R",
+                          "Bluebell_L", "Bluebell_R", "MDN_L", "MDN_R", "P9_L", "P9_R")}
+    silence = {
+        "GF": dict(label="Escape neurons (giant fibres)", idx=idx("GF_L", "GF_R")),
+        "DNg100": dict(label="Forward-walking neurons (DNg100)", idx=idx("DNg100_L", "DNg100_R")),
+        "stop": dict(label="Stop-signal candidates (Foxglove, Bluebell)",
+                     idx=idx("Foxglove_L", "Foxglove_R", "Bluebell_L", "Bluebell_R")),
+        "MN9": dict(label="Tongue motor neurons (MN9)", idx=idx("MN9_L", "MN9_R")),
+        "danger": dict(label="All danger cells (LC4 + LPLC2)", idx=idx("LC4_L", "LC4_R", "LPLC2_L", "LPLC2_R")),
+    }
+    inhib = np.unique(pre_s[w_s < 0])
+    meta = dict(
+        credit="MaleCNS v1.0, Berg et al., Cell 2026 (CC BY 4.0)",
+        model="Shiu et al. 2024 leaky integrate-and-fire, as engine/sim/sim.py (the simulator of the recorded runs)",
+        n=int(n), nnz=int(len(pre)), synapses=int(np.abs(cnt).sum()), graph_hash=g["hash"],
+        max_abs_count=int(np.abs(cnt).max()), max_out_degree=int(deg.max()), inhibitory_neurons=int(len(inhib)),
+        constants=dict(dt_ms=0.1, v0_mV=-52.0, v_reset_mV=-52.0, v_th_mV=-45.0, t_mbr_ms=20.0, tau_ms=5.0,
+                       t_rfc_ms=2.2, t_dly_ms=1.8, w_syn_mV=0.275, weight_scale=float(F["weight_scale"]),
+                       f_poi=250.0, kick_mV=68.75, delay_steps=18, refractory_steps=22),
+        files=files, electrodes=electrodes, readouts=readouts, silence=silence,
+        encoding=dict(varint="LEB128, little-endian base-128", deg="out-degree per neuron, graph order",
+                      col="targets per row ascending; first absolute, then differences",
+                      wgt="signed synapse count, zigzag ((w << 1) ^ (w >> 31))"),
+        built_s=round(time.time() - t0, 1))
+    (OUT / "live.json").write_text(json.dumps(meta, indent=1))
+    print(f"live.json written ({meta['nnz']} connections, max |count| {meta['max_abs_count']}, "
+          f"max out-degree {meta['max_out_degree']}) in {meta['built_s']} s", flush=True)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 5:
+        sys.exit(__doc__)
+    main(*sys.argv[1:])
