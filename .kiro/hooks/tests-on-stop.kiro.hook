@@ -1,13 +1,13 @@
 {
   "enabled": true,
-  "name": "Property tests after each agent turn",
-  "description": "When the agent finishes a turn, run the node:test + fast-check property tests (time maps, spike windows, activity kernel, degree-preserving shuffle, k/n formatting, scoreboard recomputation).",
-  "version": "1",
+  "name": "Syntax check and property tests after each agent turn",
+  "description": "When the agent finishes a turn, parse every browser module (tools/check_syntax.mjs: a broken module worker fails silently in the page, so the tests alone miss it), then run the node:test + fast-check property tests P1 to P10: time maps, spike windows, activity kernel, degree-preserving shuffle, k/n formatting, scoreboard recomputation, the live brain's connection pack, scramble and snip, and the silencing screen's candidate list.",
+  "version": "2",
   "when": {
     "type": "agentStop"
   },
   "then": {
     "type": "runCommand",
-    "command": "npm test"
+    "command": "npm run syntax && npm test"
   }
 }

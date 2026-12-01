@@ -187,7 +187,7 @@ The build is spec-driven, from `.kiro/specs/frankenfly-lab/`:
 The steering files keep every change inside the honesty rules. The hooks automate four things:
 - the honesty lint on every text edit;
 - data validation whenever the exporter or the data changes;
-- the property tests after each agent turn;
+- a syntax check of every browser module and the property tests after each agent turn;
 - a screenshot QA pass on demand.
 
 **The arena.** It is the prior-work replay engine, embedded through a same-origin iframe. `web/arena/js/embed.js`
