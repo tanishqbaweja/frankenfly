@@ -1,0 +1,61 @@
+RECORDING FORMAT - flylevel-recording, version 1 (read by js/replay.js)
+One JSON file per run. The Colab simulation writes it; the three.js page only replays it.
+
+TOP LEVEL
+  format            "flylevel-recording"
+  version           1
+  synthetic         true for a scripted test file (then the page shows the label below in the corner)
+  label             short corner label, e.g. "Synthetic test animation - not the fly brain"
+  labels            (real runs) {"Brain": "...", "Walking": "...", ...}: what is the fly's and what is ours; shown on screen
+  brain_label       (real runs) short name of the brain model for the activity panel
+  provenance        free text per part (body motion, neuron spikes, enemy and coins): where each came from
+  level             level file name (e.g. level_test.json); positions in it are in blocks, here in mm
+  units             {"length": "mm", "time": "s", "angle": "rad"}
+  frame             Sim world (MuJoCo, z up): x along the level (the fly walks +x), y = the fly's left
+                    (away from the side camera), z up. The page converts to three.js with (x, y, z) -> (x, z, -y).
+  t0, dt, n_frames  first time, frame spacing (any spacing works; uniform is faster), frame count
+  fly               {"model": "neuromechfly", "manifest": "models/neuromechfly/fly_manifest.json",
+                     "root_segment": "c_thorax",
+                     "axis_order": ["yaw", "pitch", "roll"],   FlyGym skeleton axis order (locomotion fly: yaw, pitch, roll)
+                     "joint_names": ["c_thorax-lf_coxa-pitch", ...]}   FlyGym DOF names "<parent>-<child>-<axis>"
+  enemy_ids         ["e1", ...]; enemy_fields: x, y, z (mm), yaw (rad, heading about +z, 0 = facing +x), state
+                    (0 idle, 1 walking, 2 gone)
+  coin_ids          ["c1", ...]; coin state 0 present, 1 touched (sugar cells on), 2 collected
+  neuron_channels   ["LPLC2_L", "LPLC2_R", "GF_L", "GF_R", "MN9_L", "MN9_R"]
+  neuron_info       one line per channel family
+  spike_times       {"GF_R": [t, ...], ...}  exact spike times (s), optional but preferred
+  events            [{"t": .., "type": "spike" | "jump_start" | "enemy_start" | "coin_touch" | "coin_end" | "walk_slow" |
+                    "walk_on", ...}]  for editing/QA (the page reads jump_start, spike and coin_touch; coin times come
+                    from the frames' coin states)
+  frames            list of frames (below)
+
+FRAME
+  t        sim time (s)
+  root     [x, y, z, qw, qx, qy, qz]   c_thorax world position (mm) and orientation (MuJoCo data.xpos / data.xquat)
+  q        joint angles (rad), same order as fly.joint_names; joints not listed keep FlyGym's neutral pose
+  enemies  [[x, y, z, yaw, state], ...] in enemy_ids order
+  coins    [state, ...] in coin_ids order
+  spk      spike counts in (t - dt, t] in neuron_channels order (used only when spike_times is absent)
+  loom     optional [angular size (deg), growth (deg/s)] of the nearest enemy from the fly's head (diagnostics)
+
+HOW THE PAGE USES IT
+  - Interpolates root position (linear), orientation (slerp), joints and enemies (linear) at any sim time, so render
+    mode can draw any frame k directly: sim time = start + k / fps * speed.
+  - Joint rule (MuJoCo hinge order): child rotation = quat(segment) * R(dof 1) * R(dof 2) * R(dof 3) in axis_order;
+    pitch = y, roll = z, yaw = x of the child frame; roll and yaw axes are flipped on the right side (as in FlyGym).
+  - The tongue (proboscis) is not in FlyGym's leg-only skeleton. The page moves NeuroMechFly's rostrum and haustellum
+    from the MN9 spikes (v2: alpha-kernel rate, tau 40 ms, full extension at 55 Hz, reaching for the touched coin;
+    look=v1: a leaky trace, tau 90 ms): that animation is ours, its timing comes from the brain's MN9 output.
+  - Coin moments (v2): each coin's first state-1 frame is its touch T, its first state-2 frame the end of the touch;
+    the MN9 spikes (MN9_L and MN9_R) from T to 0.1 s after the end drive the tongue. Everything on screen in the moment
+    (close-up, slow motion, dissolve, labels) follows from these times, so a real run needs nothing extra. Two notes
+    for the exporter: keep coin state 1 for the whole touch (the sugar cells are on), and the moment looks best if the
+    walking program pauses while the sugar cells are on (the page keeps a touched coin at its place relative to the
+    head if it does not).
+  - The enemy walk cycle is driven by the distance it covered; idle/walk blend from whether it moved.
+  - The camera follows a smoothed copy of the fly's x (zero-phase exponential, tau 0.12 s).
+
+EXPORTING FROM FLYGYM (for the real run)
+  Per recorded step: data.xpos/xquat of the fly's c_thorax body, the qpos of every joint named in joint_names (the
+  locomotion fly's actuated + passive leg DOFs), each enemy's position and heading, each coin's state, and the
+  spikes of the GF, MN9 and LPLC2 neurons with their times. Keep the axis order the skeleton was built with.

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fly Level Replay</title>
+<!--
+  Replay of a fruit-fly level run (three.js 0.170.0, vendored in ../vendor/; no build step).
+  Serve the game/ folder with any static file server, e.g.  py -m http.server 8000  (inside game/), then open
+  http://localhost:8000/level/index.html
+  URL parameters (all optional):
+    rec=recording.json  level=level_test.json   which files to replay
+    speed=0.25          playback speed (0.25 = 4x slow motion)
+    render=1 fps=30     deterministic mode: nothing animates by itself; window.REPLAY.renderFrame(k) draws frame k
+    w=1920 h=1080       canvas size in render mode (CSS px = device px)
+    start=0 dur=8       sim start time (s) and video length (s) of the frame range
+    hud=1 inset=1 label=1 callouts=1   overlays (0 hides; a synthetic recording always shows its chip)
+    pitch=0 blocks=10   camera pitch (deg, down; level default 3) and view width in blocks (v1: 14 from the level)
+    shadow=2048 msaa=1  shadow map size, multisampling
+    fly=nmf|backup      NeuroMechFly mesh (default) or the low-poly CC0 fly
+  Look (defaults are the v2 "focus" look; look=v1 restores the first look exactly; any parameter overrides its look):
+    look=v2|v1          v2: the fly is the subject (below); v1: wide sharp frame as in the 2026-11-01 clip
+    flyx=0.37 ground=0.2 camtau=0.15   fly's screen x (from the left), ground line (from the bottom), follow smoothing (s)
+    push=1 pushjump=0.12 pushcoin=0.12 push-ins (zoom 12% each) around the escape spike + jump and the coin touch
+    dof=10 dofnear=1.5 dofscale=18 doffg=0.5  depth of field: max blur (px at 1080p) of far layers, sharp zone (+-mm
+                        around the walking plane), distance scale (mm), foreground factor
+    haze=1 vig=0.14     atmospheric haze on far layers (0..1), vignette darkening at the edges, centred on the fly
+    cshadow=0.4         soft contact shadow under the fly (opacity)
+    rim=0.7 rimtop=0.5  warm rim light on the fly (strength; weighting toward the upper edges)
+    glow=0 outline=0    faint warm glow behind the fly / thin dark outline (0 = off)
+    cue=auto            opening cue (ring + "the fly" for 1.4 s): auto = on for synthetic test recordings, 1 on, 0 off
+    insetpos=br         eye-view panel bottom right (v1: tr = top right)
+    enemyface=screen enemyturn=15   enemy faces its on-screen direction of travel, turned 15 deg toward the camera
+                        (rec = the recorded heading, as in v1)
+  Coin moment (v2 defaults; look=v1 turns it off). At each coin touch in the recording: close-up on the head, extra
+  slow motion, the proboscis extends to the coin following the smoothed MN9 rate and laps it, the coin dissolves into
+  sparkles, the proboscis retracts as MN9 stops, the camera eases back out. Times are sim seconds.
+    closeup=1           close-up on the head at each coin touch (0: the old 12% push-in)
+    closehead=0.27 closex=0.36 closey=0.50   head height as a fraction of the frame; head centre from the left / top
+    closein=0.09 closeout=0.22   ease into the close-up from the touch / back out from just after the last MN9 spike
+    slowmo=10           slow-motion factor in the close-up (the speed chip shows the current factor); 0 = base speed
+    tongue=mn9          proboscis = NeuroMechFly rostrum + haustellum, IK onto the coin; extension from the MN9 rate
+                        (alpha kernel mn9tau=0.04 s, full at mn9sat=55 Hz); reach=0.96 of its length (higher =
+                        straighter; 0.93 before 2026-11-02 04:00); tongue=v1 old rule
+    laps=6 lapamp=0.05  lapping strokes (Hz, sim) and their size (mm) while the tip is on the coin (they stop when the
+                        coin is gone)
+    labroll=25          the two labellar pads rolled about the proboscis axis (deg) so the side view shows both, the
+                        far one a little above the near one (0 = anatomical left/right: one hidden behind the other)
+    labopen=10 labasym=0 labpress=1   on the coin the pads splay apart (deg; labasym > 0 holds the coin-side pad
+                        back by that share) and flatten and spread about the tip (labpress; 0 = off), pulsing with the
+                        laps, widest while pressing
+    labhair=0           1 = short dark taste bristles on the pads (tried, read as whiskers at this size)
+    coineat=1 sparkles=180   the coin brakes to face the camera, dissolves where the tongue laps it, sheds sparkles
+    eatarea=1           the coin's visible area falls evenly to the last bite at the end of the touch, 30% of the
+                        sparkles licked off at the contact from the first lap; 0 = the first version (mostly gone
+                        halfway through the touch)
+    coinlock=1          a touched coin keeps its place relative to the head if the fly walks on
+    touchring=1 coinlabels=1 mn9hl=1   ring flash at the touch; the two labels; MN9 raster row highlight
+    closeinset=0        eye-view panel opacity in the close-up
+    closedof=3 closenear=0.45 closescale=3.5   macro depth of field in the close-up (blur x3, sharp zone +-0.45 mm)
+    closeshadow=2.8     shadow map tightens with the zoom (up to 2.8x finer) in the close-up; 1 = off
+    tongueskin=1        the unfolding proboscis inflates into a smooth skin on the same joints (tapered rostrum,
+                        haustellum, two labellar pads); 0 = NeuroMechFly's folded segment meshes only (no pads, so
+                        labroll/labopen/labhair do nothing)
+    tonguetint=0.55     paler labellum and rostrum meshes, as in real flies (0 = body colour)
+  Real runs (run-1 pass; README.txt "RUN-1 PASS" and "FIX PASS" list every parameter), e.g.
+    rec=../recordings/run1/rec_seed99001_real.json&level=../recordings/run1/level_run1_seed99001.json
+    jumpcam=causal pullfit=1 dodgepop=1 blockrow=auto closetau=0 eatfrom=contact tonguelook=v4 intro=0
+  Level run 2 (run-2 pass; README.txt "RUN 2 PASS"), e.g.
+    rec=../recordings/run2/rec_seed88001_armA_real.json&level=../recordings/run2/level_run2_seed88001.json
+    sky=auto skyperiod=240 walkchip=auto raster=auto labelset=auto earlyjumps=auto pullstart=entry causal=1 coinfit=1
+    tonguelook=v5 intro=1 introrun=1 (the run-2 establishing shot); compact=1 uiscale=0.75 (one half of the split screen)
+  Fix1 pass (README.txt "FIX1 PASS"; old behaviour in brackets):
+    rowjumpgap=1 rowjumppad=0.6   blocks a recorded leap meets are left out [0]
+    gfrepeat=line                 an escape spike that starts no jump: a line at the raster, no pill [pill]
+    coincode=free popname=auto    first-coin level-code line where it fits; a late pop named by its jump label [s5, line]
+    walkclock=video               the walking chip's confirm / hold in video time [sim]
+    compactlabels=1               the split screen's label rows and full raster texts [0]
+    introtag=1 introlabels=2.0    the run-2 intro's tag and walking chip from frame 0, the rest in by 2.0 s [0]
+  Run-3 pass (README.txt "RUN 3 PASS"; level run 3: no shortcut, honest coins). Each 'auto' takes the run-3 value for a
+  run-3 recording (its frames carry "contact") and the old one otherwise, so runs 1-2 draw as before; old value in
+  brackets. e.g. rec=../recordings/run3/rec_seed89001_armE_real.json&level=../recordings/run3/level_run3_seed89001.json
+    run3=auto                     1 forces the run-3 behaviour, 0 never
+    coinmoment=states coingap=0.05   coin moments from the coin states, state-1 gaps up to 50 ms bridged [events]
+    coinlook=drain drainlen=0.5   the coin as a gauge of our sugar-input clock, never eaten [eat]
+    coinride=fixed coinpass=3 coinkeep=1   the coin where our level code put it, 3 mm behind the head, kept sharp [head]
+    tongueaim=down                the proboscis extends down from the MN9 rate, no laps [coin]
+    holdmode=activity holdgap=0.06 closequiet=0.06   slow motion and close-up end causally after the activity [fixed]
+    closefit=whole cointop=190 groundmargin=70 fitslack=0.25   close-ups hold the whole coin and the ground [top]
+    contacts=1 cohold=0.05 coconfirm=0.15   the touching part's callout [0]
+    coincount=usedup spikeclip=1 closecoins=auto(arm F: none) labelset=run3 raster=run3 walkchip=always (arm F)
+  Run-3 fix pass (README.txt "RUN 3 PASS", fix pass; game/RUN3_FIX_NOTES.txt). 'auto' = the fix for a run-3 recording;
+  the run-3 pass's value in brackets (runs 1-2 never use these):
+    coinglass=frost frostcol=#cddaee frostrough=0.62 frostglow=0.15   the drained coin opaque, a used-up coin shrinks [see]
+    coinlineend=input             a coin's sugar line ends with the input it names; arm F drops it [moment]
+    coclock=video coantenna=first the callout's hold in video time; antenna callout only before the coin's input [sim, any]
+    scrhits=all                   89301: "...; all 48 enemies hit it." [every]
+  Run-2 fix2 pass (README.txt "RUN 2 PASS", fix2 pass; game/RUN2_FIX2_NOTES.txt):
+    walkback=0                    sim s a backward command must hold before the walking chip shows it (walkclock, as
+                                  walkconfirm); the fix2 clips use 0.2, the run-2 counts' 200 ms bout rule [0]
+-->
+<script type="importmap">
+{
+  "imports": {
+    "three": "../vendor/three-0.170.0/build/three.module.js",
+    "three/addons/": "../vendor/three-0.170.0/examples/jsm/"
+  }
+}
+</script>
+<link rel="stylesheet" href="css/replay.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <div id="overlay">
+    <!-- the opening cue sits under the panels (CHECK_focus T2: its ring crossed the Brain activity panel) -->
+    <div id="cue-echo" class="cue-ring cue-echo" hidden></div>
+    <div id="cue-ring" class="cue-ring" hidden></div>
+    <div id="cue-label" class="cue-label" hidden>the fly</div>
+    <div id="tag-synth" class="chip chip-warn" hidden></div>
+    <!-- a real run's labels: run tag, the persistent lines, three fixed slots (game.js decides what shows when) -->
+    <div id="labels" hidden>
+      <div id="lab-chip" class="run-chip" hidden></div>
+      <div id="lab-base" class="lab-base" hidden></div>
+      <div id="lab-s3" class="lab-slot"></div>
+      <div id="lab-s4" class="lab-slot"></div>
+      <div id="lab-s5" class="lab-slot"></div>
+    </div>
+    <div id="score" class="score" hidden>
+      <div id="sc-licked" class="sc-item sc-coin"><span class="sc-ico"></span><span class="sc-n">0</span><span class="sc-k">coins</span></div>
+      <div id="sc-dodged" class="sc-item sc-dodge"><span class="sc-ico"></span><span class="sc-n">0</span><span class="sc-k">cleared</span></div>
+      <div id="sc-hits" class="sc-item sc-hit"><span class="sc-ico"></span><span class="sc-n">0</span><span class="sc-k">hits</span></div>
+    </div>
+    <div id="speed" class="chip chip-dim" hidden></div>
+    <!-- run-2 pass: our mapping's walking command, the moving-stripes chip, the raster callout (escape spike, no enemy) -->
+    <div id="walkchip" class="chip chip-walk" hidden></div>
+    <div id="skychip" class="chip chip-sky" hidden></div>
+    <div id="rcallout" class="rcallout" hidden></div>
+    <!-- fix1 pass: "Escape neuron fired again ..." (gfrepeat=line), right of the raster panel at its GF row -->
+    <div id="rcallout2" class="rcallout rc-side" hidden></div>
+    <div id="inset" class="inset" hidden>
+      <div id="inset-title" class="inset-title">Eye view<span class="inset-tag">placeholder</span></div>
+      <div class="inset-eye"><span class="inset-eye-note">placeholder</span><canvas id="inset-canvas"></canvas></div>
+      <div class="inset-note">placeholder</div>
+    </div>
+    <div id="hud" class="hud" hidden>
+      <div class="hud-title"><span>Brain activity</span><span id="hud-src" class="hud-src"></span></div>
+      <canvas id="hud-raster"></canvas>
+    </div>
+    <div id="callout" class="callout" hidden></div>
+    <div id="moment" class="moment" hidden>
+      <div id="mlab-touch" class="mlabel" hidden></div>
+      <div id="mlab-tongue" class="mlabel" hidden></div>
+    </div>
+  </div>
+  <div id="msg" class="msg">loading...</div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

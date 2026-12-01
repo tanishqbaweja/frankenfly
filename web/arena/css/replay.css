@@ -1,0 +1,226 @@
+/* Replay page styles. Sizes are in rem; main.js sets the root font size from the canvas height (16px at 1080p). */
+:root {
+  --ink: #f4f7fb;
+  --ink-dim: rgba(244, 247, 251, 0.72);
+  --panel: rgba(14, 22, 34, 0.58);
+  --panel-line: rgba(255, 255, 255, 0.16);
+  --warn: #ffd27a;
+  --gf: #ff6b5b;
+  --mn9: #ffc94a;
+  --lplc2: #7fd3ff;
+  font-family: "Inter", "Liberation Sans", "DejaVu Sans", Arial, sans-serif;
+}
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #a9d8f5; }
+#stage { position: fixed; inset: 0; }
+#gl { position: absolute; left: 0; top: 0; display: block; }
+#overlay { position: absolute; inset: 0; pointer-events: none; color: var(--ink); }
+
+.chip {
+  position: absolute; display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.42rem 0.9rem; border-radius: 999px; font-size: 1.05rem; font-weight: 600;
+  letter-spacing: 0.01em; white-space: nowrap;
+}
+.chip-warn { top: 1.5rem; left: 1.5rem; background: rgba(30, 24, 14, 0.74); color: var(--warn);
+  border: 1px solid rgba(255, 210, 122, 0.45); }
+.chip-warn::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--warn); }
+.chip-dim { right: 1.5rem; bottom: 1.5rem; background: var(--panel); border: 1px solid var(--panel-line);
+  color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.chip-dim .sep { opacity: 0.45; }
+
+.prov { position: absolute; top: 4.2rem; left: 1.5rem; max-width: 34rem; font-size: 0.86rem; line-height: 1.35;
+  color: var(--ink); background: var(--panel); border: 1px solid var(--panel-line); border-radius: 0.8rem;
+  padding: 0.55rem 0.8rem; }
+.prov b { color: #fff; font-weight: 600; }
+
+.inset { position: absolute; top: 1.5rem; right: 1.5rem; width: 21rem; padding: 0.8rem 0.9rem 0.9rem;
+  background: var(--panel); border: 1px solid var(--panel-line); border-radius: 1rem; }
+.inset-title { font-size: 1.0rem; font-weight: 700; letter-spacing: 0.01em; }
+.inset-eye { margin-top: 0.6rem; height: 9.5rem; border-radius: 0.7rem; position: relative; overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(130, 200, 255, 0.28), rgba(10, 16, 26, 0.0) 70%),
+    repeating-linear-gradient(60deg, rgba(255,255,255,0.07) 0 1px, transparent 1px 0.9rem),
+    repeating-linear-gradient(-60deg, rgba(255,255,255,0.07) 0 1px, transparent 1px 0.9rem),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 0.78rem),
+    rgba(8, 14, 24, 0.55); }
+.inset-note { margin-top: 0.55rem; font-size: 0.82rem; color: var(--ink-dim); }
+
+.hud { position: absolute; left: 1.5rem; bottom: 1.5rem; width: 33rem; padding: 0.7rem 0.9rem 0.6rem;
+  background: var(--panel); border: 1px solid var(--panel-line); border-radius: 1rem; }
+.hud-title { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.0rem; font-weight: 700; }
+.hud-src { font-size: 0.8rem; font-weight: 600; color: var(--warn); }
+#hud-raster { display: block; margin-top: 0.45rem; width: 31.2rem; height: 7.2rem; }
+
+.callout { position: absolute; transform: translate(-50%, -100%); padding: 0.32rem 0.7rem; border-radius: 0.6rem;
+  font-size: 0.95rem; font-weight: 700; white-space: nowrap; color: #1b2430; background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.18); }
+.callout::after { content: ""; position: absolute; left: 50%; bottom: -0.45rem; transform: translateX(-50%);
+  border: 0.5rem solid transparent; border-top-color: rgba(255, 255, 255, 0.94); border-bottom: 0; }
+.callout .dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.45rem;
+  vertical-align: 0.05rem; }
+.callout small { font-weight: 600; color: #5b6573; margin-left: 0.35rem; }
+
+/* v2 layout (insetpos=br): the eye-view panel bottom right, inside the soil band below the walking line, so it never
+   covers the block row or the ground row; the speed chip moves to the bottom centre. v1 never shows these rules. */
+.inset-tag, .inset-eye-note { display: none; }
+.inset-br .inset { top: auto; bottom: 1.5rem; right: 1.5rem; width: 22rem; padding: 0.7rem 0.9rem 0.8rem; }
+.inset-br .inset-title { display: flex; justify-content: space-between; align-items: baseline; }
+.inset-br .inset-tag { display: inline; font-size: 0.8rem; font-weight: 600; color: var(--warn); }
+.inset-br .inset-eye { height: 5.6rem; margin-top: 0.45rem; display: flex; align-items: center; justify-content: center; }
+.inset-br .inset-eye-note { display: inline; font-size: 0.78rem; color: var(--ink-dim); }
+.inset-br .inset-note { display: none; }
+.inset-br .chip-dim { right: auto; left: 50%; transform: translateX(-50%); }
+
+/* opening cue: a thin warm-white ring with a soft shadow for contrast on bright ground, and a small label */
+.cue-ring { position: absolute; transform: translate(-50%, -50%); box-sizing: border-box; border-radius: 50%;
+  border: 0.14rem solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 0.07rem rgba(34, 22, 8, 0.22), 0 0 0.75rem rgba(255, 232, 196, 0.55),
+    inset 0 0 0.6rem rgba(255, 232, 196, 0.32); }
+.cue-echo { border-width: 0.1rem; border-color: rgba(255, 255, 255, 0.75); box-shadow: 0 0 0.4rem rgba(255, 232, 196, 0.35); }
+.cue-label { position: absolute; transform: translate(0, -50%); padding: 0.16rem 0.6rem; border-radius: 999px;
+  font-size: 0.92rem; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; color: #1b2430;
+  background: rgba(255, 255, 255, 0.9); box-shadow: 0 0.15rem 0.5rem rgba(0, 0, 0, 0.16); }
+
+/* coin moment labels (v2): small pills stacked under the synthetic chip (or a real run's provenance box), clear of
+   the close-up's head, tongue and coin; opacity and a small rise are set per frame by hud.js (no CSS animation) */
+.moment { position: absolute; left: 1.5rem; top: 4.4rem; display: flex; flex-direction: column; align-items: flex-start;
+  gap: 0.45rem; }
+.mlabel { display: inline-flex; align-items: center; padding: 0.34rem 0.78rem; border-radius: 0.6rem;
+  font-size: 0.95rem; font-weight: 600; letter-spacing: 0.005em; white-space: nowrap; color: #1b2430;
+  background: rgba(255, 255, 255, 0.93); box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.18); }
+.mlabel b { font-weight: 700; }
+.mlabel .dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.5rem; flex: none; }
+.mlabel .dot-sugar { background: #ff8fb8; }
+.mlabel .dot-mn9 { background: var(--mn9); }
+.mlabel .sep { margin: 0 0.55rem; opacity: 0.35; font-weight: 500; }
+.mlabel .rule { margin-left: 0.4rem; font-weight: 600; color: #5b6573; }
+.mlabel small { font-weight: 600; font-size: 0.8rem; color: #5b6573; margin-left: 0.4rem; }
+.moment[hidden], .mlabel[hidden], .chip[hidden] { display: none; }   /* display rules would otherwise override [hidden] */
+
+/* run-1 pass: a real run's labels (dark translucent, single lines, fixed slots: nothing reflows when one fades) */
+.run-chip { position: absolute; top: 1.5rem; left: 1.5rem; display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.42rem 0.9rem; border-radius: 999px; font-size: 1.0rem; font-weight: 600; white-space: nowrap;
+  background: rgba(14, 22, 34, 0.66); border: 1px solid rgba(255, 255, 255, 0.18); color: var(--ink); }
+.run-chip b { font-weight: 700; }
+.run-chip .sep { opacity: 0.4; }
+.run-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #7fe0a0; flex: none; }
+.run-dot.scrambled { background: #c9a2ff; }
+.lab-base { position: absolute; top: 4.25rem; left: 1.5rem; max-width: 52rem; font-size: 0.86rem; font-weight: 600;
+  line-height: 1.4; color: var(--ink); background: rgba(14, 22, 34, 0.5); border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.6rem; padding: 0.32rem 0.75rem; }
+.lab-slot { position: absolute; left: 1.5rem; display: inline-flex; align-items: center; padding: 0.36rem 0.8rem;
+  border-radius: 0.6rem; font-size: 0.9rem; font-weight: 600; white-space: nowrap; color: #f6f8fb;
+  background: rgba(14, 22, 34, 0.7); border: 1px solid rgba(255, 255, 255, 0.16); visibility: hidden;
+  box-shadow: 0 0.15rem 0.5rem rgba(0, 0, 0, 0.12); }
+.lab-slot b { font-weight: 700; color: #fff; }
+.lab-slot .dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.55rem; flex: none; }
+.lab-slot .sep { margin: 0 0.55rem; opacity: 0.4; font-weight: 500; }
+#labels[hidden], .run-chip[hidden], .lab-base[hidden] { display: none; }
+
+/* score panel (top right): counted only from the recording's events and spikes */
+.score { position: absolute; top: 1.5rem; right: 1.5rem; display: flex; gap: 1.05rem; align-items: center;
+  padding: 0.45rem 1.0rem; border-radius: 0.8rem; background: rgba(14, 22, 34, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.18); color: var(--ink); }
+.score[hidden] { display: none; }
+.sc-item { --pop: 0; display: inline-flex; align-items: center; gap: 0.42rem; white-space: nowrap; }
+.sc-ico { width: 0.95rem; height: 0.95rem; border-radius: 50%; flex: none; }
+.sc-coin .sc-ico { background: radial-gradient(circle at 38% 35%, #fff3b0, #ffc21a 45%, #c98a00 100%);
+  box-shadow: 0 0 0 0.08rem rgba(120, 70, 0, 0.55); }
+.sc-dodge .sc-ico { background: radial-gradient(circle, #9ff0b8, #3fbf6a); }
+.sc-hit .sc-ico { background: radial-gradient(circle, #ffb1a6, #ff4d3d); }
+.sc-n { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 0.8rem; text-align: right;
+  display: inline-block; transform: scale(calc(1 + 0.45 * var(--pop))); transform-origin: 50% 60%;
+  text-shadow: 0 0 calc(0.9rem * var(--pop)) rgba(255, 236, 160, calc(0.9 * var(--pop))); }
+.sc-k { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-dim); }
+
+/* speed chip at the top right, under the score panel (speedpos=tr), keeping the bottom centre free */
+.chip-dim.speed-tr, .inset-br .chip-dim.speed-tr { top: 4.6rem; right: 1.5rem; bottom: auto; left: auto; transform: none;
+  font-size: 0.92rem; padding: 0.34rem 0.8rem; }
+.speed-bc .chip-dim { right: auto; left: 50%; bottom: 1.5rem; transform: translateX(-50%); }
+
+/* four raster rows (LPLC2, LC4, GF, MN9): rows a little shorter so the panel stays inside the soil band */
+.hud-4 { padding: 0.55rem 0.9rem 0.5rem; }
+.hud-4 #hud-raster { height: 8.5rem; margin-top: 0.3rem; }
+
+/* a callout under the fly (high in a jump, the labels above): pointer on top */
+.callout.callout-below { transform: translate(-50%, 0); }
+.callout.callout-below::after { bottom: auto; top: -0.45rem; border-top: 0; border-top-color: transparent;
+  border-bottom: 0.5rem solid rgba(255, 255, 255, 0.94); }
+.callout-hit.callout-below::after { border-bottom-color: rgba(255, 244, 242, 0.96); }
+
+/* hit callout */
+.callout-hit { background: rgba(255, 244, 242, 0.96); color: #7a1208; }
+.callout-hit::after { border-top-color: rgba(255, 244, 242, 0.96); }
+
+/* eye view drawn from the recording (inset=1 on a recording with eye columns; honest title) */
+#inset-canvas { display: none; }
+.inset-eye-on #inset-canvas { display: block; width: 100%; height: 100%; }
+.inset-eye-on .inset-eye-note, .inset-eye-on .inset-note, .inset-eye-on .inset-tag { display: none; }
+.inset-eye-on .inset-title { font-size: 0.8rem; font-weight: 600; line-height: 1.3; }
+
+.msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0.8rem 1.2rem;
+  border-radius: 0.8rem; background: rgba(14, 22, 34, 0.7); color: #fff; font: 600 15px/1.4 "Inter", "Liberation Sans", sans-serif;
+  max-width: 80vw; white-space: pre-wrap; }
+.msg.hidden { display: none; }
+
+/* ---- run-2 pass (2026-11-02; README.txt "RUN 2 PASS") ------------------------------------------------------------ */
+/* the walking chip (our mapping's command) and the stripes chip: top right, under the speed chip */
+.chip-walk, .chip-sky { right: 1.5rem; font-size: 0.92rem; padding: 0.34rem 0.8rem; background: rgba(14, 22, 34, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.18); color: var(--ink); font-weight: 600; }
+.chip-walk { top: 7.15rem; }
+.chip-sky { top: 9.55rem; background: rgba(30, 36, 84, 0.74); border-color: rgba(160, 175, 255, 0.45); }
+.chip-walk .dot, .chip-sky .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; }
+.dot.walk-on { background: #7fe0a0; }
+.dot.walk-stand { background: #b8c2cf; }
+.dot.walk-back { background: #ffb84a; }
+.dot.sky-dot { background: #8ea2ff; box-shadow: 0 0 0 0.12rem rgba(142, 162, 255, 0.35); }
+.speed-tr-on .chip-walk { top: 7.15rem; }
+/* without the speed chip (timechip=0) the chips move up */
+.notime .chip-walk { top: 4.6rem; }
+.notime .chip-sky { top: 7.0rem; }
+
+/* level run 2's raster: five rows (two-line labels), a little wider, still inside the soil band */
+.hud-r2 { width: 38rem; padding: 0.55rem 0.9rem 0.45rem; }
+.hud-r2 .hud-title { font-size: 0.95rem; }
+.hud-r2 #hud-raster { width: 36.2rem; height: 9rem; margin-top: 0.3rem; }
+/* the raster callout at an escape-neuron spike with no enemy (just above the raster panel) */
+.rcallout { position: absolute; left: 1.5rem; bottom: 13.2rem; display: inline-flex; align-items: center; padding: 0.32rem 0.75rem;
+  border-radius: 0.6rem; font-size: 0.9rem; font-weight: 700; white-space: nowrap; color: #7a1208;
+  background: rgba(255, 244, 242, 0.96); box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.18); }
+.rcallout .dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.5rem; flex: none; }
+.rcallout[hidden], .chip-walk[hidden], .chip-sky[hidden] { display: none; }
+
+/* level run 2's eye view (the eyes are the brain's input here): bottom right, title over a subtitle, both eyes */
+.inset-br .inset.inset-r2 { width: 27rem; padding: 0.55rem 0.8rem 0.6rem; }
+.inset-r2 .inset-title { display: flex; flex-direction: column; align-items: flex-start; gap: 0.08rem; }
+.inset-eye-on.inset-r2 .inset-title { font-size: 0.86rem; }
+.inset-r2 .inset-t1 { font-size: 0.9rem; font-weight: 700; color: #fff; }
+.inset-r2 .inset-t2 { font-size: 0.74rem; font-weight: 600; color: var(--ink-dim); }
+.inset-br .inset-r2 .inset-eye { height: 7.3rem; margin-top: 0.35rem; background: rgba(8, 14, 24, 0.55); }
+
+/* compact HUD (compact=1, one half of the split screen): the run tag, the chips under it, a small one-line raster */
+.compact .chip-walk { top: 4.1rem; right: auto; left: 1.5rem; }
+.compact .chip-sky { top: 6.45rem; right: auto; left: 1.5rem; }
+.compact .lab-slot, .compact #inset { display: none; }
+.compact .hud-compact { width: 32rem; padding: 0.45rem 0.8rem 0.4rem; }
+.compact .hud-compact .hud-title { font-size: 0.9rem; }
+.compact .hud-compact #hud-raster { width: 30.4rem; height: 6.6rem; margin-top: 0.2rem; }
+.compact .rcallout { bottom: 10.2rem; }
+
+/* ---- fix1 pass (2026-11-02; game/RUN2_FIX_NOTES.txt) ------------------------------------------------------------- */
+/* the split screen's label rows (compactlabels=1): row A (#lab-s3) one line, row B (#lab-s4) up to two lines (it is
+   the lowest row), slot 5 unused; the raster with the full row texts, one line each, in a wider panel */
+.compact.compact-labels .lab-slot { display: inline-flex; font-size: 0.84rem; padding: 0.28rem 0.7rem; }
+.compact.compact-labels #lab-s5 { display: none; }
+.compact.compact-labels #lab-s4 { white-space: normal; max-width: 70rem; line-height: 1.25; }
+.compact.compact-labels #lab-s4 .lab-text { display: inline; }
+.compact .hud-compact.hud-compact-full { width: 47.6rem; }
+.compact .hud-compact.hud-compact-full #hud-raster { width: 46rem; }
+/* the "fired again" line (gfrepeat=line): two lines, right of the raster panel, centred on its GF row (hud.js resize) */
+.rcallout .rc-text { display: inline-block; line-height: 1.3; }
+.rcallout.rc-side, .compact .rcallout.rc-side { bottom: auto; transform: translateY(-50%); }
+
+/* ---- run-3 pass (2026-11-02; game/RUN3_BUILD_NOTES.txt) ---------------------------------------------------------- */
+/* level run 3's raster rows carry longer texts ("danger cells: driven only by our eye model, through its wiring",
+   "Bluebell, Foxglove, BRK"): the panel is a little wider, so the spike window keeps its room */
+.run3 .hud-r2 { width: 42rem; }
+.run3 .hud-r2 #hud-raster { width: 40.2rem; }

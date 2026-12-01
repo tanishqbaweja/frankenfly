@@ -1,0 +1,22 @@
+VENDORED LIBRARIES - game/vendor/
+Fetched 2026-11-01 with curl from cdn.jsdelivr.net only (no npm, no build step).
+
+three.js 0.170.0 (MIT licence, see three-0.170.0/LICENSE)
+  Source URL pattern: https://cdn.jsdelivr.net/npm/three<AT>0.170.0/<path>
+  (put an at-sign in place of <AT>; the project rule keeps that character out of saved text)
+  The page loads it through an import map in game/level/index.html:
+    "three"         -> ../vendor/three-0.170.0/build/three.module.js   (self-contained, no further imports)
+    "three/addons/" -> ../vendor/three-0.170.0/examples/jsm/
+
+  path                                        md5 as served by the CDN               md5 as stored here
+  LICENSE                                     5c4c9366edb129147b1631f489c93a65       same
+  build/three.module.js                       5f1c9ae07ce947c750aad0a111020935       6dee9f27e4287df81297cda83449192f
+  examples/jsm/loaders/GLTFLoader.js          96c414ae0562a524c71bdea9ab6f2c07       0b4550aa2458c6938306650b46474272
+  examples/jsm/loaders/RGBELoader.js          7626b55b4add0131834a926234daedb9       same
+  examples/jsm/loaders/STLLoader.js           3c97b2a0c3b9b03becf7213ca76b6a86       same
+  examples/jsm/utils/BufferGeometryUtils.js   c7edaa6ddd54f02026dfb6bcf541e740       e8c1eabd3f7fdb222fd6ce30958af3ca
+  examples/jsm/utils/SkeletonUtils.js         15dcdf8aef2d5cc78fb80110ae43971a       same
+
+  Why three files differ: they carried the at-sign character, only inside comments (JSDoc tags,
+  "__PURE__" bundler hints, one licence banner). Each at-sign was replaced by "(at)". No code changed.
+  To restore the exact CDN bytes, download the file again and compare with the left-hand md5.

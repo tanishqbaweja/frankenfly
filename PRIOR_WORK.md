@@ -1,0 +1,42 @@
+# Prior work (disclosure)
+
+Frankenfly stands on an engine we built between **2026-11-01 and 2026-11-09**, for a YouTube video about putting a
+fruit-fly connectome into a platformer level. That is inside the Kiroween 2026 submission period, which opened on
+2026-10-30.
+
+That engine came into this repository as one commit, `Prior work: import the fly-brain engine (built 2026-11-01..09)`.
+It went in unchanged, apart from four things:
+- **Removed:** the internal run reports and the replay's developer log. They hold machine paths and account names. The
+  verified numbers they contain are restated in [`engine/RESULTS.md`](engine/RESULTS.md).
+- **Renamed:** a third-party game name was replaced with "platformer" in three docstrings, in the recordings' free-text
+  notes, and in the asset-licence record.
+- **Trimmed:** the asset-licence record lost its list of assets that were never downloaded.
+- **Compressed:** the recordings are gzipped.
+
+## What the prior work is
+
+| Path | What it is |
+|---|---|
+| `engine/sim/` | The science, in seven parts (below). The jobs ran on a Colab T4 with FlyGym 2.1.0 / MuJoCo-Warp. |
+| `engine/runs/` | The eight recorded runs the app replays (gzipped), their level files, and the per-run result files. |
+| `engine/brain/` | An offline three.js brain renderer for the MaleCNS map, plus its BRP pack tools. |
+| `web/arena/` | The three.js replay of a recorded run. It draws the NeuroMechFly body, the level, the coin moments, the spike raster and the provenance labels. |
+| `web/assets/`, `web/vendor/` | Third-party assets (CC0, CC-BY, Apache-2.0) and three.js 0.170.0 (MIT). Details are in [`CREDITS.md`](CREDITS.md). |
+
+The seven parts of `engine/sim/`:
+- **The brain model:** our PyTorch port of the Shiu et al. 2024 leaky integrate-and-fire model (`sim.py`).
+- **The graph builder:** builds the MaleCNS v1.0 graph (`graph2.py`).
+- **The reference check:** compares the port against Brian2 (`brian_ref.py`, `compare_brian.py`).
+- **The level-run jobs:** brain and NeuroMechFly body in closed lockstep (`job_l1.py`, `job_l2.py`, `job_l3.py`).
+- **The eye model:** `eyes2.py`.
+- **The coin and contact rules:** `contact_*.py`, `geo_*.py`.
+- **The exporters and analyses:** `export_*.py`, `finalize_*.py`, `descriptives_l3.py`.
+
+## What was built for Kiroween
+
+Everything in the git history after the prior-work commit. That covers:
+- the Frankenfly app in `web/`, outside `web/arena/`: the lab, the switchboard, the scoreboard and the brain jar;
+- the arena's embed bridge;
+- the data exporters and checkers in `tools/`;
+- the tests;
+- the `.kiro` steering, specs and hooks.

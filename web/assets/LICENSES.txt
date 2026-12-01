@@ -1,0 +1,105 @@
+ASSET LICENCES - the fruit-fly platformer level (prior work, compiled for game/assets)
+Compiled 2026-11-01. Each licence below was read on its source page on 2026-11-01 with the profile Chrome (one tab;
+Poly Pizza pages were read as page source through the same Chrome's request context, because their ad frames break the tab).
+Rule followed: only CC0 or CC-BY; nothing NC, ND or "editorial use only"; no ripped or fan-made models from commercial games;
+no third-party trademarks in file names or textures (file names checked).
+Paths are relative to game/assets/. Every pack folder also has SOURCES.tsv (file, source page, download URL, date, bytes).
+
+CREDITS BLOCK (for the video description; CC-BY lines are REQUIRED if that model is used, CC0 lines are voluntary)
+  Fly body: NeuroMechFly v2 via FlyGym (NeLy-EPFL), Apache License 2.0, Copyright 2023-2026 The NeuroMechFly v2 Authors
+  Turtle by Poly by Google [CC-BY 3.0] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/2LCcq8vhqJ3)
+  Fly by jeremy [CC-BY 3.0] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/f8kM9xA_5sV)
+  Platformer Game Kit and Ultimate Monsters by Quaternius (quaternius.com), CC0
+  Platformer Kit by Kenney (www.kenney.nl), CC0
+  Castle by Quaternius and Fly by Kohyzazi, via Poly Pizza (poly.pizza), CC0
+  Sky: Kloofendal 48d Partly Cloudy (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven (polyhaven.com), CC0
+
+
+1. Platformer Game Kit (December 2021) - Quaternius
+   Folder:       quaternius_platformer-game-kit/
+   Source page:  https://quaternius.com/packs/ultimateplatformer.html
+   Download:     the page's Download button opens a public Google Drive folder,
+                 https://drive.google.com/drive/folders/1NDZn_aGnn0vfFV3M22Y8GPcDjO8BVcLs
+                 (files fetched one by one through drive.usercontent.google.com; glTF copies only)
+   Author:       Quaternius
+   Licence:      page states "License: CC0" (links to https://creativecommons.org/publicdomain/zero/1.0/), seen 2026-11-01.
+                 License.txt in the Drive folder: "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication".
+   Files kept:   License.txt (one at-sign removed from its header line, otherwise unchanged), Preview.jpg, Preview2.jpg,
+                 Modular_Platforms_Tutorial.jpg, SOURCES.tsv, and glTF/ (110 files, about 4.4 MB):
+                 Cubes (8), Enemies (4), Level_and_Mechanics (44), Nature (19), Powerups_and_Pickups (11),
+                 Modular_Platforms_2D (4), Modular_Platforms_3D (11 .gltf + Cube_Dirt_Center_Tall.bin),
+                 Modular_Platforms_Single_Cube (2), Modular_Platforms_Single_Height (6).
+                 Not taken: the FBX, OBJ and Blend copies, and the Character folder.
+   Credit line:  Platformer Game Kit by Quaternius (quaternius.com), CC0 1.0 - credit not required.
+
+2. Ultimate Monsters (October 2022) - Quaternius
+   Folder:       quaternius_ultimate-monsters/
+   Source page:  https://quaternius.com/packs/ultimatemonsters.html
+   Download:     the page's Download button opens a public Google Drive folder,
+                 https://drive.google.com/drive/folders/18m4KpzpEzhC9wl7jzr6dUc0N8Jozr79C (glTF copies only)
+   Author:       Quaternius
+   Licence:      page states "License: CC0", seen 2026-11-01. License.txt in the Drive folder: "CC0 1.0 Universal (CC0 1.0)
+                 Public Domain Dedication" (its header reuses the name "Ultimate Platformer Pack"; one at-sign removed).
+   Files kept:   glTF/Blob/Mushnub.gltf, glTF/Blob/Mushnub_Evolved.gltf, glTF/Blob/Atlas_Monsters.png,
+                 glTF/Big/MushroomKing.gltf, glTF/Big/Atlas_Monsters.png (same image twice; the .gltf files embed it anyway),
+                 License.txt, Preview.jpg, SOURCES.tsv.
+   Credit line:  Ultimate Monsters by Quaternius (quaternius.com), CC0 1.0 - credit not required.
+
+3. Platformer Kit 4.1 - Kenney
+   Folder:       kenney_platformer-kit/
+   Source page:  https://kenney.nl/assets/platformer-kit
+   Download:     page Download button, "Continue without donating..." (signed link https://kenney.nl/download/...), zip 4.6 MB
+   Author:       Kenney (www.kenney.nl)
+   Licence:      page states "License: Creative Commons CC0", seen 2026-11-01. License.txt in the zip: "License: (Creative
+                 Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/ ... Support by crediting 'Kenney' or
+                 'www.kenney.nl' (this is not a requirement)". Creation date in the file: 02-04-2026.
+   Files kept:   License.txt, Preview.png, Sample.png, Models/GLB format/*.glb (153 models),
+                 Models/GLB format/Textures/colormap.png (the GLBs load it by relative path), Models/Textures/variation-a.png
+                 (alternative palette), Previews/*.png (one thumbnail per model), SOURCES.tsv.
+                 Not taken: FBX and OBJ copies, Overview.html, the .url shortcut files; the zip was deleted after unzipping.
+   Credit line:  Platformer Kit by Kenney (www.kenney.nl), CC0 - credit voluntary.
+
+4. Turtle - Poly by Google, via Poly Pizza
+   Folder:       polypizza_turtle-polybygoogle/   File: Turtle.glb (3,930 triangles, static, no animation)
+   Source page:  https://poly.pizza/m/2LCcq8vhqJ3
+   File URL:     https://static.poly.pizza/4a6957fa-543c-4e64-b6cf-7e9d5523026a.glb
+   Author:       Poly by Google (Google Poly archive, uploaded 2017-10-23)
+   Licence:      page states "CC-BY 3.0", seen 2026-11-01.  https://creativecommons.org/licenses/by/3.0/
+   Credit line:  Turtle by Poly by Google [CC-BY 3.0] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/2LCcq8vhqJ3)
+                 REQUIRED if the turtle appears in the video.
+
+5. Castle - Quaternius, via Poly Pizza
+   Folder:       polypizza_castle-quaternius/   File: Castle.glb (8,460 triangles)
+   Source page:  https://poly.pizza/m/y15yE6kWLY
+   File URL:     https://static.poly.pizza/dafe12fb-8ec0-4d2b-826a-4917d7ed78a3.glb
+   Author:       Quaternius
+   Licence:      page states "CC0 1.0", seen 2026-11-01.
+   Credit line:  Castle by Quaternius via Poly Pizza, CC0 - credit not required.
+
+6. Fly - Kohyzazi, via Poly Pizza (low-poly fruit-fly stand-in)
+   Folder:       polypizza_fly-kohyzazi/   File: Fly_Kohyzazi.glb (1,144 triangles)
+   Source page:  https://poly.pizza/m/kCLW4c0kGx
+   File URL:     https://static.poly.pizza/2eeae94c-7eae-452a-b0ea-838a37863498.glb
+   Author:       Kohyzazi
+   Licence:      page states "CC0 1.0", seen 2026-11-01.
+   Credit line:  Fly by Kohyzazi via Poly Pizza, CC0 - credit not required.
+
+7. Fly - jeremy, via Poly Pizza (very low-poly fruit-fly stand-in)
+   Folder:       polypizza_fly-jeremy/   File: Fly_jeremy.glb (512 triangles)
+   Source page:  https://poly.pizza/m/f8kM9xA_5sV
+   File URL:     https://static.poly.pizza/fa8bb370-000d-4d94-8ca9-84a0df65cdba.glb
+   Author:       jeremy (Poly Pizza user name)
+   Licence:      page states "CC-BY 3.0", seen 2026-11-01.  https://creativecommons.org/licenses/by/3.0/
+   Credit line:  Fly by jeremy [CC-BY 3.0] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/f8kM9xA_5sV)
+                 REQUIRED if this fly appears in the video.
+
+8. Kloofendal 48d Partly Cloudy (Pure Sky) HDRI - Poly Haven
+   Folder:       polyhaven_kloofendal-48d-partly-cloudy-puresky/
+   Source page:  https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+   File URLs:    https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr
+                 https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr
+                 (URLs and MD5s from https://api.polyhaven.com/files/kloofendal_48d_partly_cloudy_puresky; both MD5s match)
+   Authors:      Greg Zaal (original), Jarod Guest (sky edits)
+   Licence:      page states "CC0", seen 2026-11-01.
+   Files kept:   kloofendal_48d_partly_cloudy_puresky_1k.hdr (1.4 MB), kloofendal_48d_partly_cloudy_puresky_2k.hdr (5.5 MB), SOURCES.tsv
+   Credit line:  Kloofendal 48d Partly Cloudy (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven, CC0 - credit not required.
