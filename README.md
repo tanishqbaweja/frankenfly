@@ -152,7 +152,8 @@ node tools/serve.mjs          # then open http://localhost:8765/
 There is no build step and no install, and it needs no server code. Any static server pointed at `web/` works.
 - The 3D views need WebGL2.
 - The Operating table needs WebGPU: a recent Chrome, Edge or Firefox on a desktop or laptop. Tested in Chrome and in
-  Firefox 161 on Windows (Intel Iris Xe); not yet tested in Safari.
+  Firefox 161 on Windows (Intel Iris Xe). In Safari's engine (WebKit 26.4) the Lab and every page work; that build has no
+  WebGPU, so the Operating table there showed its recording. Real Safari on a Mac, with WebGPU, is not yet tested.
 
 ## Checks
 
