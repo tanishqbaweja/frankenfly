@@ -3,7 +3,7 @@ export class Arena {
   constructor(iframe) {
     this.iframe = iframe;
     this.run = null;
-    this.rate = 0.5;
+    this.rate = 1;              // the recorded run at its own pace (the engine already slows 10x at every event)
     this.look = 'v2';
     this._loadToken = 0;
     this._size = null;
