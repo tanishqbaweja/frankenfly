@@ -166,7 +166,7 @@
         the brain, our electrodes, and your scalpel.</p>
       <ul class="facts">
         <li>Checked spike for spike against our simulator</li>
-        <li>About 47 MB to download, once</li>
+        <li>About 50 MB to download, once</li>
         <li>Needs WebGPU (Chrome or Edge)</li>
       </ul>
       <button class="reanimate" id="assemble" type="button">
@@ -238,8 +238,8 @@
     <div class="panel texps">
       <div class="panel-h">Experiments <span class="sub">set one up, then watch the read-outs and the jar</span></div>
       <div class="exp-grid" id="expGrid"></div>
-      <p class="exp-note">The numbers on these cards come from four 1-second runs of each experiment in this engine, each
-        with different random input. Your run will differ a little.
+      <p class="exp-note">The numbers on these cards come from four runs of each experiment in this engine (1 s each,
+        1.5 s with the stripes), each with different random input. Your run will differ a little.
         The brain alone: no body, no level, and no learning.</p>
     </div>
   </div>
@@ -329,13 +329,15 @@
   <ul>
     <li><b>The data.</b> All 25,582,837 connections of MaleCNS v1.0 among its 166,700 neurons, rebuilt exactly as the
       runs built them and checked against their graph hash. Each neuron's targets are delta-coded, which makes 47 MB to
-      download. Your browser caches them after the first visit.</li>
+      download, plus 2.6 MB of recorded stripe input. Your browser caches them after the first visit.</li>
     <li><b>The engine.</b> The same model and settings as the runs. Every connection has the same 1.8 ms delay, so the
       engine runs 18 steps of 0.1 ms in one pass. Every neuron updates on its own GPU thread, and then one workgroup per
       firing neuron delivers its spikes to its targets. On our test laptop's built-in graphics (Intel Iris Xe) it kept
       up with real time, even at hundreds of thousands of spikes per second.</li>
     <li><b>Our electrodes.</b> Random (Poisson) spikes into the cells you pick, at the rate you set: the same kind of
-      input as Shiu et al. and our recorded runs.</li>
+      input as Shiu et al. and our recorded runs. <i>Moving stripes</i> plays back, every 1.8 ms, the rate our eye model
+      gave each of its 13,579 motion cells during the 1 s of moving sky stripes in a recorded run (run 2, fly 88001).
+      That fly started walking about 0.23 s in, so the later part also carries its own motion.</li>
     <li><b>Surgery.</b> <i>Scramble</i> sends every connection to a random partner, so every neuron keeps its number of
       connections in and out. <i>Snip</i> zeroes the chosen direct connections. <i>Disconnect</i> is Shiu et al.'s
       silencing: the cells still fire, but their spikes reach no one.</li>

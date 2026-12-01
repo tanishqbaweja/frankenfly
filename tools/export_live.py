@@ -10,12 +10,17 @@ web/data/live/:
   col.bin    each neuron's out-targets, ascending, delta-coded per row (the first one absolute) (LEB128 varints)
   wgt.bin    the signed synapse count of each of those connections, same order (zigzag LEB128 varints)
 
+  stripes.bin  the "moving stripes" electrode: the rate our eye model gave each of its 13,579 T4/T5 motion cells in
+               every 1.8 ms chunk of the 1 s of moving sky stripes in a recorded run (run 2 arm A, fly 88001, real
+               wiring, 0.5 to 1.5 s), one byte per cell and chunk, square-root coded: hz = (byte / 255)^2 * 150
+
 Usage (one Python 3.11 with numpy, pandas, pyarrow):
-  py -I tools/export_live.py <feather dir> <cache dir> <run inputs dir> <prior brain assets dir>
-    feather dir       the three MaleCNS v1.0 flat-connectome feathers (mcns_lib.FILES; downloaded if missing)
-    cache dir         where mcns_lib caches graph.npz + neurons.parquet
-    run inputs dir    a level run's inputs/ (frozen_settings.json, populations.json) from the recorded runs
-    prior assets dir  the brain renderer's assets/ (somata.brp with each soma's bodyId)
+  py -I tools/export_live.py <feather dir> <cache dir> <run inputs dir> <prior brain assets dir> <recorded inputs npz>
+    feather dir         the three MaleCNS v1.0 flat-connectome feathers (mcns_lib.FILES; downloaded if missing)
+    cache dir           where mcns_lib caches graph.npz + neurons.parquet
+    run inputs dir      a level run's inputs/ (frozen_settings.json, populations.json) from the recorded runs
+    prior assets dir    the brain renderer's assets/ (somata.brp with each soma's bodyId)
+    recorded inputs npz the recorded per-chunk input rates of run 2 arm A fly 88001 (inputs_a_real_88001.npz)
 """
 import hashlib
 import json
@@ -77,7 +82,36 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
-def main(fdir, cache, run_inputs, assets):
+STRIPES_MAX_HZ = 150.0
+
+
+def export_stripes(npz, n, files):
+    """The recorded eye-model input for the 1 s of moving stripes -> stripes.bin + its meta."""
+    z = np.load(npz)
+    t, ne = z["chunk_start_ms"], int(z["n_eye"])
+    idx, R = z["input_idx"][:ne].astype(np.int64), z["rates_hz"][:, :ne]
+    k0, k1 = int(np.argmin(np.abs(t - 500.0))), int(np.argmin(np.abs(t - 1500.0)))
+    assert abs(t[k0] - 500.0) < 1.0 and abs(t[k1] - 1500.0) < 1.0 and len(np.unique(idx)) == ne and idx.max() < n
+    r = np.clip(R[k0:k1], 0, STRIPES_MAX_HZ)
+    q = np.round(np.sqrt(r / STRIPES_MAX_HZ) * 255).astype(np.uint8)       # [frames, cells]
+    back = (q.astype(np.float64) / 255) ** 2 * STRIPES_MAX_HZ
+    err = float(np.abs(back - r).max())
+    raw = q.tobytes()
+    pad = (-len(raw)) % 4                                                     # whole uint32 words on the GPU
+    raw += b"\0" * pad
+    (OUT / "stripes.bin").write_bytes(raw)
+    files["stripes.bin"] = dict(bytes=len(raw), sha256=sha(raw))
+    print(f"  stripes.bin: {len(raw) / 1048576:.1f} MB ({k1 - k0} chunks x {ne} cells, max coding error {err:.2f} Hz)",
+          flush=True)
+    return dict(label="Moving stripes", idx=[int(i) for i in idx], frames=int(k1 - k0), frame_ms=1.8,
+                max_hz=STRIPES_MAX_HZ, coding="hz = (byte / 255)^2 * max_hz, byte [frame * cells + cell]",
+                max_coding_error_hz=round(err, 3), mean_driven_cells=round(float((r > 0).sum(1).mean()), 1),
+                note=("The input our eye model gave the 13,579 T4/T5 motion cells, chunk by chunk, during the 1 s of "
+                      "moving sky stripes in a recorded run (run 2 arm A, fly 88001, real wiring, 0.5 to 1.5 s). That "
+                      "fly started walking about 0.23 s in, so the later part also carries its own motion."))
+
+
+def main(fdir, cache, run_inputs, assets, inputs_npz):
     t0 = time.time()
     fdir, cache, run_inputs, assets = map(pathlib.Path, (fdir, cache, run_inputs, assets))
     frozen = json.loads((run_inputs / "frozen_settings.json").read_text())
@@ -156,6 +190,7 @@ def main(fdir, cache, run_inputs, assets):
         "danger": dict(label="All danger cells (LC4 + LPLC2)", idx=idx("LC4_L", "LC4_R", "LPLC2_L", "LPLC2_R")),
     }
     inhib = np.unique(pre_s[w_s < 0])
+    stripes = export_stripes(inputs_npz, n, files)
     meta = dict(
         credit="MaleCNS v1.0, Berg et al., Cell 2026 (CC BY 4.0)",
         model="Shiu et al. 2024 leaky integrate-and-fire, as engine/sim/sim.py (the simulator of the recorded runs)",
@@ -164,7 +199,7 @@ def main(fdir, cache, run_inputs, assets):
         constants=dict(dt_ms=0.1, v0_mV=-52.0, v_reset_mV=-52.0, v_th_mV=-45.0, t_mbr_ms=20.0, tau_ms=5.0,
                        t_rfc_ms=2.2, t_dly_ms=1.8, w_syn_mV=0.275, weight_scale=float(F["weight_scale"]),
                        f_poi=250.0, kick_mV=68.75, delay_steps=18, refractory_steps=22),
-        files=files, electrodes=electrodes, readouts=readouts, silence=silence,
+        files=files, electrodes=electrodes, readouts=readouts, silence=silence, stripes=stripes,
         encoding=dict(varint="LEB128, little-endian base-128", deg="out-degree per neuron, graph order",
                       col="targets per row ascending; first absolute, then differences",
                       wgt="signed synapse count, zigzag ((w << 1) ^ (w >> 31))"),
@@ -175,6 +210,6 @@ def main(fdir, cache, run_inputs, assets):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5:
+    if len(sys.argv) != 6:
         sys.exit(__doc__)
     main(*sys.argv[1:])

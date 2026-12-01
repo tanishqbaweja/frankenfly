@@ -17,21 +17,30 @@ const DISCONNECT = {
   GF: 'Escape neurons (giant fibres)', DNg100: 'Walking neurons (DNg100)', stop: 'Stop-signal candidates',
   MN9: 'Tongue neurons (MN9)', danger: 'All danger cells',
 };
-// Every number below was measured with this engine: 4 runs of 1 s of brain time each (different random input).
-// They are what to expect, not a promise: the read-outs show the run in front of you.
+// Every number below was measured with this engine: 4 runs per experiment (1 s of brain time; 1.5 s with the stripes),
+// each with different random input. They are what to expect, not a promise: the read-outs show the run in front of you.
 const EXPERIMENTS = [
   { id: 'sugar', title: 'Sugar on the mouthparts', on: { sugar_mouth: 200 },
     what: 'Drive the mouthpart sugar cells at 200 Hz: the same input our coin rule used in the recorded runs.',
     watch: 'The tongue neuron (MN9) fires at about 75 Hz, and so does one stop-signal candidate (Foxglove).' },
+  { id: 'stripes', title: 'Moving stripes', on: {}, stripes: true,
+    what: 'Play back what our eye model fed the motion cells during the 1 s of moving sky stripes in a recorded run.',
+    watch: 'The walking neurons (DNg100) switch on about a quarter of a second in: first spike at 225 to 333 ms, in 4 of 4 runs.' },
+  { id: 'both', title: 'Stripes and sugar together', on: { sugar_mouth: 200 }, stripes: true,
+    what: 'The same stripes, with the sugar cells on: the input that stopped the fly at every coin.',
+    watch: 'The tongue neuron fires at about 80 Hz, and the walking neurons never switch on (4 of 4 runs).' },
+  { id: 'who', title: 'What keeps it still?', on: { sugar_mouth: 200 }, stripes: true, silence: ['stop'],
+    what: 'Stripes and sugar again, with the two stop-signal candidates (Foxglove, Bluebell) disconnected.',
+    watch: 'The walking neurons still never switch on (4 of 4 runs). In this model those two cells are not what keeps it still; something else in the wiring is.' },
   { id: 'loom', title: 'Looming on the left', on: { danger_L: 8 },
     what: "Drive the left eye's danger cells at 8 Hz each: the level our shortcut used.",
     watch: 'Both escape neurons fire, the left one harder: about 78 Hz left, 45 Hz right.' },
   { id: 'snip', title: 'Cut the direct line', on: { danger_L: 8 }, snip: true,
     what: 'Same looming, but snip all 311 direct connections from the danger cells to the escape neurons.',
     watch: 'The left escape neuron drops to about 9 Hz. The right one stays at about 45 Hz: its drive came through longer routes.' },
-  { id: 'scramble', title: 'Scramble the wiring', on: { sugar_mouth: 200 }, scramble: true,
-    what: 'Same sugar input, but every connection goes to a random partner. Each neuron keeps its number of connections.',
-    watch: 'The tongue neuron stays silent: the routes that carried sugar to it are gone.' },
+  { id: 'scramble', title: 'Scramble the wiring', on: { sugar_mouth: 200 }, stripes: true, scramble: true,
+    what: 'The same stripes and sugar, but every connection goes to a random partner. Each neuron keeps its number of connections.',
+    watch: 'The tongue neuron and the walking neurons stay silent (4 of 4 runs): the routes that carried the input to them are gone.' },
   { id: 'bitter', title: 'Where the model breaks', on: { bitter: 200 },
     what: 'Drive the mouthpart bitter cells at 200 Hz. The recorded runs never used them.',
     watch: 'Activity runs away across the brain within a fraction of a second. Real flies do not seize up from bitter food: this model has no adaptation and treats every synapse alike.' },
@@ -100,7 +109,7 @@ export class OperatingTable {
     msg('Downloading the wiring', 0.02);
     try {
       const jarP = this._initJar().catch(() => null);      // the jar is optional (needs WebGL2)
-      const { rowptr, edges } = await new Promise((res, rej) => {
+      const { rowptr, edges, stripes } = await new Promise((res, rej) => {
         const w = new Worker('js/live/decode.worker.js', { type: 'module' });
         w.onmessage = (ev) => {
           const d = ev.data;
@@ -114,7 +123,7 @@ export class OperatingTable {
       });
       msg('Sending it to your graphics card', 0.93);
       const { LiveBrain } = await import('./engine.js');
-      this.brain = await LiveBrain.create(this.meta, rowptr, edges);
+      this.brain = await LiveBrain.create(this.meta, rowptr, edges, stripes);
       await this.brain.done();
       await jarP;
       msg('Charging', 1);
@@ -152,8 +161,15 @@ export class OperatingTable {
         <input type="range" min="0" max="${e.max}" step="${e.max > 100 ? 5 : 1}" value="${hz}" aria-label="${e.label}: rate in Hz">
         <output>${hz} Hz</output></div>`;
     }).join('');
-    $('electrodes').innerHTML = eh;
-    $('electrodes').querySelectorAll('.erow').forEach((row) => {
+    const sh = this.brain.stripes ? `<div class="erow stripes" data-key="stripes">
+        <button type="button" class="etog" aria-pressed="false" aria-label="Moving stripes: play or stop"><i></i></button>
+        <div class="elabel"><b>Moving stripes · eye model</b><span>the recorded input of ${m.stripes.idx.length.toLocaleString('en-US')} T4/T5 motion cells, played back</span></div>
+        <div class="eprog" aria-hidden="true"><i id="stripesBar"></i></div>
+        <output>1 s</output></div>` : '';
+    $('electrodes').innerHTML = eh + sh;
+    const srow = $('electrodes').querySelector('.erow.stripes');
+    if (srow) srow.querySelector('.etog').addEventListener('click', () => this.setStripes(!((this.on.stripes || 0) > 0)));
+    $('electrodes').querySelectorAll('.erow:not(.stripes)').forEach((row) => {
       const k = row.dataset.key, tog = row.querySelector('.etog'), rng = row.querySelector('input'), out = row.querySelector('output');
       tog.addEventListener('click', () => this.setElectrode(k, tog.getAttribute('aria-pressed') !== 'true' ? +rng.value : 0));
       rng.addEventListener('input', () => { out.textContent = `${rng.value} Hz`; if ((this.on[k] || 0) > 0) this.setElectrode(k, +rng.value); });
@@ -196,6 +212,16 @@ export class OperatingTable {
   setElectrode(k, hz) {
     this.on[k] = hz;
     this.brain.setElectrode(k, hz);
+    if (this.jar) this.jar.setLiveElectrodes(this.on);
+    this._activeExp(null);
+    this._syncUI();
+  }
+
+  /** Play the recorded stripe input once (1 s of brain time), or stop it. */
+  setStripes(on) {
+    if (!this.brain.stripes) return;
+    this.brain.setStripes(on);
+    this.on.stripes = on ? 1 : 0;
     if (this.jar) this.jar.setLiveElectrodes(this.on);
     this._activeExp(null);
     this._syncUI();
@@ -252,8 +278,9 @@ export class OperatingTable {
       const row = document.querySelector(`.erow[data-key="${k}"]`);
       if (row && hz) { row.querySelector('input').value = hz; row.querySelector('output').textContent = `${hz} Hz`; }
     }
-    for (const k of Object.keys(m.silence)) this.brain.setSilenced(k, false);
-    document.querySelectorAll('#disconnect input').forEach((c) => { c.checked = false; });
+    for (const k of Object.keys(m.silence)) this.brain.setSilenced(k, (x.silence || []).includes(k));
+    document.querySelectorAll('#disconnect input').forEach((c) => { c.checked = (x.silence || []).includes(c.dataset.key); });
+    this.on.stripes = 0;
     const scr = !!x.scramble;
     const fresh = () => {
       this.brain.scrambleSeed = scr ? 0x5eed0001 : null;      // one upload: snip() applies scramble + snips together
@@ -264,6 +291,7 @@ export class OperatingTable {
       $('rescramble').hidden = !scr;
       if (this.jar) this.jar.setLiveElectrodes(this.on);
       this.resetBrain();
+      if (x.stripes) this.setStripes(true);
       this._activeExp(id);
       this._syncUI();
       this.setRunning(true);
@@ -284,8 +312,8 @@ export class OperatingTable {
       row.querySelector('.etog').setAttribute('aria-pressed', String(on));
       row.classList.toggle('on', on);
     });
-    const any = Object.values(this.on).some((v) => v > 0);
-    $('tableHint').hidden = any;
+    // the "nothing fires" hint: hidden while any input is on; _stats() brings it back once the brain has gone quiet
+    if (Object.values(this.on).some((v) => v > 0)) $('tableHint').hidden = true;
   }
 
   // ---------- the loop ----------
@@ -313,6 +341,7 @@ export class OperatingTable {
     this.lastChunk = r.chunk;
     if (ms <= 0) return;
     const tMs = r.chunk * CHUNK_MS;
+    if ((this.on.stripes || 0) > 0) this._stripesTick();
     this.scope.push(tMs, r.counts, ms);
     if (this.jar) this.jar.pushLive(r.counts);
     let s = 0, act = 0;
@@ -325,12 +354,26 @@ export class OperatingTable {
     if (!this._statT || performance.now() - this._statT > 250) { this._statT = performance.now(); this._stats(tMs); }
   }
 
+  _stripesTick() {
+    const p = this.brain.stripesProgress(), bar = $('stripesBar');
+    if (p === null) {                                  // the second of recorded input is over
+      this.on.stripes = 0;
+      if (bar) bar.style.width = '0%';
+      if (this.jar) this.jar.setLiveElectrodes(this.on);
+      this._syncUI();
+      return;
+    }
+    if (bar) bar.style.width = `${(p * 100).toFixed(1)}%`;
+  }
+
   _stats(tMs) {
     const h = this.hist, win = h.reduce((a, x) => a + x[3], 0) || 1;
     const sps = h.reduce((a, x) => a + x[1], 0) / (win / 1000);
     const act = h.length ? h[h.length - 1][2] : 0;
     const p = this.pace;
     const x = p.length > 1 ? (p[p.length - 1][1] - p[0][1]) / Math.max(1, p[p.length - 1][0] - p[0][0]) : 0;
+    const anyOn = Object.values(this.on).some((v) => v > 0);
+    $('tableHint').hidden = anyOn || act > 0;
     const fmt = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)} M` : v >= 1e4 ? `${Math.round(v / 1e3)} k` : `${Math.round(v)}`;
     $('tstats').innerHTML = `<span><b>${(tMs / 1000).toFixed(2)} s</b> brain time</span>`
       + `<span><b>${x ? x.toFixed(2) : '0'}×</b> real time</span>`

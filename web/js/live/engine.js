@@ -21,7 +21,7 @@ const CAP = 1 << 20;         // "steps since last spike" saturates here (sim.py 
 
 const COMMON = /* wgsl */`
 struct Params { n: u32, seed: u32, D: u32, R: u32, am: f32, asyn: f32, cc: f32, v0: f32,
-                vth: f32, vr: f32, wsyn: f32, kick: f32 };
+                vth: f32, vr: f32, wsyn: f32, kick: f32, playStart: u32, playFrames: u32, M: u32, playScale: f32 };
 struct Neuron { v: f32, g: f32, s: u32, p: u32 };
 struct State { counter: atomic<u32>, chunk: u32, count: u32, spikes: u32 };
 `;
@@ -29,12 +29,13 @@ struct State { counter: atomic<u32>, chunk: u32, count: u32, spikes: u32 };
 const UPDATE = COMMON + /* wgsl */`
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<uniform> RATES: array<vec4f, 4>;      // spike probability per step, by electrode id
-@group(0) @binding(2) var<storage, read> FLAGS: array<u32>;      // bits 0-3 electrode id, bit 4 silenced
+@group(0) @binding(2) var<storage, read> FLAGS: array<u32>;      // bits 0-3 electrode id, 4 silenced, 5-19 stripe cell + 1
 @group(0) @binding(3) var<storage, read_write> NEU: array<Neuron>;
 @group(0) @binding(4) var<storage, read_write> INC: array<i32>;   // this chunk's input, [D][n], consumed and zeroed
 @group(0) @binding(5) var<storage, read_write> SPK: array<vec2u>; // spike list: (neuron, spike bits)
 @group(0) @binding(6) var<storage, read_write> ACT: array<u32>;   // spikes per neuron since the last read-back
 @group(0) @binding(7) var<storage, read_write> ST: State;
+@group(0) @binding(8) var<storage, read> PLAY: array<u32>;        // recorded stripe input, 1 byte per cell and chunk
 
 fn pcg(x: u32) -> u32 {
   let s = x * 747796405u + 2891336453u;
@@ -54,8 +55,20 @@ fn update(@builtin(global_invocation_id) gid: vec3u) {
   let fl = FLAGS[i];
   let e = fl & 15u;
   let r4 = RATES[e >> 2u];
-  let prob = r4[e & 3u];
-  let rfc = select(P.R, 0u, prob > 0.0);          // a driven neuron has no refractory period (Shiu's poi())
+  var prob = r4[e & 3u];
+  // the moving-stripes electrode: this chunk's recorded eye-model rate for this motion cell
+  let li = (fl >> 5u) & 0x7FFFu;
+  var playing = false;
+  if (li != 0u) {
+    let f = ST.chunk - P.playStart;                 // wraps to a huge number before the start
+    if (f < P.playFrames) {
+      playing = true;
+      let j = f * P.M + (li - 1u);
+      let x = f32((PLAY[j >> 2u] >> ((j & 3u) * 8u)) & 255u) / 255.0;
+      prob = max(prob, x * x * P.playScale);
+    }
+  }
+  let rfc = select(P.R, 0u, prob > 0.0 || playing);   // a driven neuron has no refractory period (Shiu's poi())
   let step0 = ST.chunk * P.D;
   var bits = 0u;
   for (var k = 0u; k < P.D; k++) {
@@ -135,8 +148,8 @@ fn deliver(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_id) lid:
 `;
 
 export class LiveBrain {
-  /** meta: live.json; rowptr: Uint32Array(n+1); edges: Uint32Array(nnz), packed. */
-  static async create(meta, rowptr, edges) {
+  /** meta: live.json; rowptr: Uint32Array(n+1); edges: Uint32Array(nnz), packed; stripes: Uint32Array or null. */
+  static async create(meta, rowptr, edges, stripes = null) {
     if (!navigator.gpu) throw new Error('This browser has no WebGPU.');
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) throw new Error('No WebGPU adapter is available.');
@@ -148,10 +161,10 @@ export class LiveBrain {
     const device = await adapter.requestDevice({
       requiredLimits: { maxStorageBufferBindingSize: Math.max(need, 134217728), maxBufferSize: Math.max(need, 268435456) },
     });
-    return new LiveBrain(device, meta, rowptr, edges, adapter.info || {});
+    return new LiveBrain(device, meta, rowptr, edges, adapter.info || {}, stripes);
   }
 
-  constructor(device, meta, rowptr, edges, info) {
+  constructor(device, meta, rowptr, edges, info, stripes) {
     this.device = device;
     this.meta = meta;
     this.info = info;
@@ -167,13 +180,18 @@ export class LiveBrain {
     const U = GPUBufferUsage;
     const buf = (size, usage, label) => device.createBuffer({ size: Math.max(16, size), usage, label });
 
-    this.params = buf(48, U.UNIFORM | U.COPY_DST, 'params');
-    const pa = new ArrayBuffer(48), pu = new Uint32Array(pa), pf = new Float32Array(pa);
+    this.params = buf(64, U.UNIFORM | U.COPY_DST, 'params');
+    const pa = new ArrayBuffer(64), pu = new Uint32Array(pa), pf = new Float32Array(pa);
     pu[0] = n; pu[1] = 0x9e3779b9; pu[2] = D; pu[3] = C.refractory_steps;
     pf[4] = am; pf[5] = asyn; pf[6] = cc; pf[7] = C.v0_mV; pf[8] = C.v_th_mV; pf[9] = C.v_reset_mV;
     pf[10] = C.w_syn_mV * C.weight_scale; pf[11] = C.kick_mV;
+    const S = stripes && meta.stripes ? meta.stripes : null;
+    this.stripes = S ? { frames: S.frames, cells: S.idx.length } : null;
+    pu[12] = 0; pu[13] = 0; pu[14] = S ? S.idx.length : 1; pf[15] = S ? S.max_hz * dt * 1e-3 : 0;
     this._pa = pa;
     device.queue.writeBuffer(this.params, 0, pa);
+    this.play = buf(S ? stripes.byteLength : 16, U.STORAGE | U.COPY_DST, 'stripes');
+    if (S) device.queue.writeBuffer(this.play, 0, stripes);
 
     this.rates = buf(64, U.UNIFORM | U.COPY_DST, 'rates');
     this.flagsCPU = new Uint32Array(n);
@@ -202,7 +220,7 @@ export class LiveBrain {
       entries: entries.map((b, k) => ({ binding: k, resource: { buffer: b } })) });
     // ping-pong: chunk c consumes in[c % 2] and fills in[(c + 1) % 2]
     this.bgUpdate = [this.inA, this.inB].map((inc) =>
-      bg(this.pUpdate, [this.params, this.rates, this.flags, this.neu, inc, this.spk, this.act, this.st]));
+      bg(this.pUpdate, [this.params, this.rates, this.flags, this.neu, inc, this.spk, this.act, this.st, this.play]));
     this.bgFix = bg(this.pFix, [this.st, this.disp]);
     this.bgDeliver = [this.inB, this.inA].map((inn) =>
       bg(this.pDeliver, [this.params, this.rowptr, this.edges, this.spk, this.flags, inn, this.st]));
@@ -214,6 +232,7 @@ export class LiveBrain {
       this.electrodes[k] = { id: id++, idx: e.idx, hz: 0 };
       for (const i of e.idx) this.flagsCPU[i] = (this.flagsCPU[i] & ~15) | this.electrodes[k].id;
     }
+    if (S) S.idx.forEach((i, k) => { this.flagsCPU[i] = (this.flagsCPU[i] & 31) | ((k + 1) << 5); });
     this.silenced = new Set();
     this.snips = new Set();
     this.scrambleSeed = null;
@@ -235,9 +254,27 @@ export class LiveBrain {
     this.chunks = 0;
     this._writeFlags();
     this._writeRates();
+    if (this.stripes) this.setStripes(false);
   }
 
   setSeed(seed) { new Uint32Array(this._pa)[1] = seed >>> 0; this.device.queue.writeBuffer(this.params, 0, this._pa); }
+
+  /** The moving-stripes electrode: play the recorded eye-model input once, from the next chunk on (false stops it). */
+  setStripes(on) {
+    if (!this.stripes) return;
+    const pu = new Uint32Array(this._pa);
+    pu[12] = this.chunks;
+    pu[13] = on ? this.stripes.frames : 0;
+    this.device.queue.writeBuffer(this.params, 0, this._pa);
+    this._play = on ? this.chunks : null;
+  }
+
+  /** How far the stripes have played (0..1), or null when they are not playing. */
+  stripesProgress() {
+    if (this._play === null || this._play === undefined || !this.stripes) return null;
+    const f = (this.chunks - this._play) / this.stripes.frames;
+    return f >= 1 ? null : Math.max(0, f);
+  }
 
   /** Poisson drive into an electrode's cells at hz (0 = off). */
   setElectrode(key, hz) {

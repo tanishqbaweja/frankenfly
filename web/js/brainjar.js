@@ -402,6 +402,7 @@ export class BrainJar {
     this.liveRo = new Float32Array(this.roNeurons.length);
     this.electrodeOf = new Int8Array(this.actFly.length).fill(-1);
     Object.keys(meta.electrodes).forEach((k, j) => { for (const i of meta.electrodes[k].idx) this.electrodeOf[i] = j; });
+    if (meta.stripes) for (const i of meta.stripes.idx) this.electrodeOf[i] = 15;   // T4/T5: our eye model's input
     const c = this.cables;
     c.eyes.presentTarget = 0; c.walk.presentTarget = 0;
     c.danger.cutTarget = 0; c.sugar.cutTarget = 0;
@@ -419,7 +420,10 @@ export class BrainJar {
     this.tags.danger.textContent = 'DANGER cells · our electrode';
     this.tags.sugar.textContent = any(['bitter']) && !any(['sugar_mouth', 'sugar_leg']) ? 'BITTER cells · our electrode'
       : any(['bitter']) ? 'SUGAR + BITTER · our electrodes' : 'SUGAR cells · our electrode';
-    this.liveDrive = { danger: danger ? 1 : 0, sugar: taste ? 1 : 0, eyes: 0, walk: 0 };
+    const eyes = (on.stripes || 0) > 0;
+    this.cables.eyes.presentTarget = eyes ? 1 : 0;
+    this.tags.eyes.textContent = 'EYES · our eye model, played back';
+    this.liveDrive = { danger: danger ? 1 : 0, sugar: taste ? 1 : 0, eyes: eyes ? 1 : 0, walk: 0 };
   }
 
   /** One window of live spike counts per neuron (graph order). */

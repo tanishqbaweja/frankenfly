@@ -51,6 +51,8 @@ Press **Assemble the brain** and all 166,700 neurons and 25,582,837 connections 
 graphics card (WebGPU). It is the same neuron model as the recorded runs, with the same settings. There is no body and no
 level, just the brain:
 - **Electrodes.** Our electrodes send random spikes into sugar, bitter or danger cells at the rate you set.
+  - *Moving stripes* plays back, chunk by chunk, what our eye model fed the 13,579 T4/T5 motion cells during the 1 s
+    of moving sky stripes in a recorded run.
 - **Read-outs.** Live traces of the neurons the runs read: the escape neurons, the tongue neuron, the walking neurons
   and the stop-signal candidates.
 - **Surgery while it runs.**
@@ -59,14 +61,17 @@ level, just the brain:
   - *Disconnect* a cell type: Shiu et al.'s silencing, where the cells still fire but reach no one.
 - **The jar.** Every flash in it is a real simulated spike. Cells our electrodes drive glow amber.
 
-Five experiments are one click away, measured beforehand (4 runs of 1 s each):
+Eight experiments are one click away. Each was measured beforehand, 4 runs each (1 s, or 1.5 s with the stripes):
 
 | Experiment | What happens |
 |---|---|
 | Sugar on the mouthparts, 200 Hz (our coin rule's input) | Tongue neuron about 75 Hz |
+| Moving stripes (the recorded eye-model input) | The walking neurons switch on, first spike at 225 to 333 ms (4 of 4) |
+| Stripes and sugar together | Tongue neuron about 80 Hz; the walking neurons never switch on (4 of 4) |
+| The same, with the two stop-signal candidates disconnected | The walking neurons still never switch on: those two cells are not what keeps it still |
 | Looming on the left, 8 Hz | Escape neurons about 78 Hz (left) and 45 Hz (right) |
 | The same, with all 311 direct danger-to-escape connections snipped | Left drops to about 9 Hz; right stays at about 45 Hz, through longer routes |
-| Sugar, scrambled wiring | Tongue neuron silent |
+| Stripes and sugar, scrambled wiring | Tongue and walking neurons silent (4 of 4) |
 | Bitter, 200 Hz (never used in the runs) | Runaway activity across the brain: where this simple model breaks |
 
 **Checked against the runs' simulator.** We fed `engine/sim/sim.py` (the PyTorch simulator of the recorded runs) and

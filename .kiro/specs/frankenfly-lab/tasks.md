@@ -51,3 +51,4 @@
   - [x] 8.5 The reference check against `sim.py` (`tools/validate_live_ref.py`, `tools/validate_live.mjs`) and the Evidence section. _Requirements: R9.5_
   - [x] 8.6 The UI: gate, jar live mode, electrodes, surgery, read-outs and five experiments with measured numbers. _Requirements: R9.2–R9.4, R9.6_
   - [x] 8.7 Deploy and a live smoke test: assemble, then the sugar, snip and bitter experiments with no errors. _Requirements: R9.1_
+  - [x] 8.8 Moving-stripes electrode: play back the recorded eye-model input (`stripes.bin`, 555 chunks × 13,579 cells) on the GPU. Check it in the reference simulator first (walking neurons on with the real wiring, off when scrambled), measure the cards (4 seeds), and add the stripes, stripes + sugar and stop-candidate cards. _Requirements: R9.3, R9.6_

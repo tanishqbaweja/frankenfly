@@ -46,6 +46,9 @@ Everything in the git history after the prior-work commit. That covers:
 - `engine/sim/mcns_lib.py` is the MaleCNS graph builder the recorded runs used, unchanged (md5
   cb2602225c19bfa67d6f92fe59d1e1cd). It was copied in for the Operating table, so that `tools/export_live.py` rebuilds
   exactly the runs' graph and checks it against their hash.
+- `web/data/live/stripes.bin` is new, but its numbers come from the prior work. It is a recorded run's input log
+  (run 2 arm A, fly 88001: the eye model's rate for each T4/T5 cell in every 1.8 ms chunk), cut to the 1 s of moving
+  stripes and coded into bytes by `tools/export_live.py`.
 - Everything else the Operating table uses was built for Kiroween:
   - the WebGPU engine;
   - the connection pack and its exporter;
