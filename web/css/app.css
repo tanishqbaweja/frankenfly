@@ -337,7 +337,7 @@ footer.foot a { color: var(--text-2); }
   .sw { grid-template-columns: 1fr; }
   .sw-desc { grid-column: 1; }
   .reanimate { height: 46px; font-size: 15px; }
-  .player .runlabel { display: none; }
+  .player .runlabel, .player .lab-share { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reanimate.pulse, .loading .bar i, .card.flash { animation: none; }

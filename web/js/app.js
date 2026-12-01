@@ -178,6 +178,12 @@ function wirePlayer() {
     if (ev.data.type === 'frankenfly:end') { $('reanimate').classList.add('pulse'); showEndCard(); }
   });
   $('endAgain').addEventListener('click', () => { $('endCard').hidden = true; arena.play(); });
+  // a link to this setup that plays it at once (the tour's /go links), for a class or a colleague
+  $('labShare').addEventListener('click', async () => {
+    const url = `${location.origin}${location.pathname}#lab/brain-${state.brain}/walk-${state.walk}/senses-${state.senses}/go`;
+    try { await navigator.clipboard.writeText(url); toast(`Link copied. It opens this setup and plays it: ${url}`); }
+    catch (e) { toast(`Copy this link. It opens this setup and plays it: ${url}`); }
+  });
 }
 
 // The end of a replay: the run's result in one sentence (the scoreboard's own), and the next cut along the tour's path.
