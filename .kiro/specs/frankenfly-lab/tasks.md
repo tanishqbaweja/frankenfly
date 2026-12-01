@@ -83,3 +83,7 @@
   - [x] 9.7 Listen. An audio monitor on any read-out lane gives one click per spike (Web Audio, off until chosen). The rate is the model's, and the click times are spread inside each read-back window, as the tooltip says. Checked: listening to the left escape neuron during looming gave 78.8 clicks/s against its measured ~78 Hz. _Requirements: R9.4_
   - [x] 9.8 A stalled download no longer freezes the assembly. With no bytes for 15 s the worker aborts and retries, up to three times, and takes back that attempt's progress. After three stalls the page says so and plays the recording. Tested with a held first request for `col.bin`: the brain assembled with no error. _Requirements: R9.1_
   - [x] 9.9 The Lab sleeps while another view is on screen. Its hidden replay kept drawing at 30 fps, and its page loop kept redrawing the timeline and the jar, so after a Lab run the silencing screen took about 17 minutes instead of 20 s. The replay now skips drawing when told it is asleep (and a replay that loads late stays asleep), and the Lab loop idles; the screen after a Lab run takes 18 s. Waking on return was checked. _Requirements: R9.1, R1.2_
+  - [x] 9.10 Honest about the visitor's machine:
+    - a returning visitor's gate says the brain is cached on this device (it then assembles in about 1.5 s);
+    - a device that runs the brain below 0.7x real time for 4 s is told that the read-outs still match the cards, because every rate is per second of brain time. Checked under 40x CPU throttling (0.1x) and with none (no note).
+    _Requirements: R9.1, R9.4_
