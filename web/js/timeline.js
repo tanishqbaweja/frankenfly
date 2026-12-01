@@ -80,6 +80,7 @@ export class Timeline {
       return;
     }
     const { t0, t1 } = this.neuro;
+    this.gutter = w < 600 ? 116 : 196;
     const x0 = this.gutter, pw = w - this.gutter - 12;
     const top = 24, rowH = Math.max(13, Math.min(34, (h - top - 10) / this.rows.length));
     // time axis
@@ -106,7 +107,7 @@ export class Timeline {
       // label + owner mark
       g.fillStyle = r.owner === 'fly' ? C.fly : C.ours;
       g.fillRect(8, y + rowH / 2 - 4, 8, 8);
-      g.fillStyle = C.text; g.font = '11.5px "Space Grotesk", sans-serif';
+      g.fillStyle = C.text; g.font = `${w < 600 ? 9.5 : 11.5}px "Space Grotesk", sans-serif`;
       g.fillText(r.label, 22, y + rowH / 2);
       if (r.bands) {
         g.fillStyle = r.colour; g.globalAlpha = 0.75;

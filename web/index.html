@@ -41,8 +41,8 @@
         <h1>Reanimate a <em>real</em> fly brain.</h1>
         <p>This is the wiring of one real male fruit fly: 166,700 neurons, mapped by electron microscopy. We ran it as a
           simulated brain, stitched it to a physics fly body and dropped it into a platformer level.</p>
-        <p>It walked, stopped at coins and cleared enemies. Then we started cutting the wires our code had plugged into
-          it. <strong>How much of it was really the fly?</strong></p>
+        <p class="keep">It walked the level, fired its tongue neuron at coins and jumped clear of enemies. Then we started cutting
+          the wires our code had plugged into it. <strong>How much of it was really the fly?</strong></p>
         <div class="facts"><span>MaleCNS v1.0 wiring</span><span>Shiu et al. 2024 neuron model</span><span>NeuroMechFly body</span><span>8 recorded runs, 128 flies</span></div>
         <button class="reanimate" id="reanimateIntro" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>Reanimate
@@ -72,8 +72,6 @@
 
   <div class="panel jar-wrap" id="jarWrap">
     <div class="panel-h">Brain jar <span class="sub" id="jarSub">the MaleCNS map</span></div>
-    <canvas id="jar" aria-label="3D brain map: drag to rotate" role="img"></canvas>
-    <div class="jar-tags" id="jarTags"></div>
     <div class="jar-legend" aria-hidden="true">
       <div style="color:var(--jump)"><i style="background:var(--jump)"></i>escape neuron (GF)</div>
       <div style="color:var(--go)"><i style="background:var(--go)"></i>walking neurons (DNg100)</div>
@@ -82,13 +80,15 @@
       <div style="color:var(--input)"><i style="background:var(--input)"></i>danger cells, motion cells</div>
       <div class="cable"><i></i>our code's wires</div>
     </div>
+    <div class="stage"><canvas id="jar" aria-label="3D brain map: drag to rotate" role="img"></canvas></div>
+    <div class="jar-tags" id="jarTags"></div>
     <div class="jar-hint">drag to rotate · scroll to zoom</div>
     <div class="jar-credit">MaleCNS v1.0, Berg et al., Cell 2026 (CC BY 4.0)</div>
   </div>
 
   <div class="panel timeline-wrap">
     <div class="panel-h">Timeline <span class="sub">its neurons' spikes and our code's inputs · click to seek</span></div>
-    <canvas id="timeline" aria-label="Spike raster and events; click to seek"></canvas>
+    <div class="stage tl"><canvas id="timeline" aria-label="Spike raster and events; click to seek"></canvas></div>
   </div>
 
   <div class="panel switch" id="switchboard">
@@ -188,8 +188,8 @@
 
   <h2>Why pausing the game would not help</h2>
   <p>The game already waits for the brain: every 1 ms of game time, the physics, our level code and our eye model step
-    once, and the brain catches up before the next step. Forty seconds of game took 55.6 seconds of computing per
-    simulated second on a cloud GPU, so every replay is already sped up from the brain's own pace.</p>
+    once, and the brain catches up before the next step. Running 64 flies at once, each simulated second took about
+    56 seconds of computing on a cloud GPU, so every replay you see is already sped up from the brain's own pace.</p>
 </section>
 
 <!-- ============================== HOW IT WORKS ============================== -->

@@ -178,10 +178,13 @@ button { font: inherit; color: inherit; }
 
 /* brain jar */
 .jar-wrap { grid-area: jar; display: flex; flex-direction: column; overflow: hidden; min-height: 420px; }
-.jar-wrap canvas { display: block; width: 100%; flex: 1; min-height: 0; cursor: grab; }
-.jar-wrap canvas:active { cursor: grabbing; }
-.jar-legend { position: absolute; left: 12px; bottom: 34px; display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
-.jar-legend div { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--text-2); }
+/* canvases sit absolutely inside a flex stage, so their drawing-buffer size can never feed back into the layout */
+.stage { position: relative; flex: 1 1 0; min-height: 0; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.jar-wrap .stage canvas { cursor: grab; }
+.jar-wrap .stage canvas:active { cursor: grabbing; }
+.jar-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 14px 4px; pointer-events: none; }
+.jar-legend div { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); white-space: nowrap; }
 .jar-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
 .jar-legend .cable i { border-radius: 2px; width: 14px; height: 6px; background: repeating-linear-gradient(-45deg, var(--hazard) 0 3px, #2a1d05 3px 6px); box-shadow: none; }
 .jar-credit { position: absolute; right: 12px; bottom: 10px; font-size: 10.5px; color: var(--text-3); pointer-events: none; }
@@ -196,10 +199,12 @@ button { font: inherit; color: inherit; }
 .jar-tag.ours { color: var(--hazard); }
 .jar-tag.fly { color: var(--fly); }
 .jar-tag.cut { color: var(--text-3); text-decoration: line-through; }
+.jar-tag.fire { background: rgba(6, 8, 11, 0.55); box-shadow: inset 0 0 0 1px currentColor; text-transform: none; letter-spacing: 0.02em; font-size: 11px; transition: none; }
 
 /* timeline */
-.timeline-wrap { grid-area: timeline; overflow: hidden; display: flex; flex-direction: column; }
-.timeline-wrap canvas { display: block; width: 100%; flex: 1; min-height: 210px; cursor: pointer; }
+.timeline-wrap { grid-area: timeline; overflow: hidden; display: flex; flex-direction: column; min-height: 250px; }
+.timeline-wrap .stage { min-height: 214px; }
+.timeline-wrap .stage canvas { cursor: pointer; }
 
 /* switchboard */
 .switch { grid-area: switch; padding-bottom: 14px; }
@@ -224,7 +229,7 @@ button { font: inherit; color: inherit; }
 
 /* scoreboard */
 .score { grid-area: score; padding-bottom: 12px; }
-.score .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; padding: 10px 14px 0; }
+.score .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 10px; padding: 10px 14px 0; }
 .card {
   position: relative; padding: 12px 12px 10px; border-radius: 9px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line);
   display: flex; flex-direction: column; gap: 8px; min-height: 150px;
@@ -295,6 +300,8 @@ footer.foot a { color: var(--text-2); }
   .top .credit { display: none; }
 }
 @media (max-width: 640px) {
+  .jar-hint { display: none; }
+  .nav a { white-space: nowrap; }
   .top { gap: 10px; padding: 0 12px; }
   .logo b { font-size: 15px; }
   .nav a { padding: 6px 8px; font-size: 13px; }
@@ -308,4 +315,11 @@ footer.foot a { color: var(--text-2); }
 }
 @media (prefers-reduced-motion: reduce) {
   .reanimate.pulse, .loading .bar i, .card.flash { animation: none; }
+}
+
+@media (max-width: 420px) {
+  .logo b { font-size: 13px; letter-spacing: 0.1em; }
+  .logo svg { width: 22px; height: 22px; }
+  .nav { gap: 0; }
+  .nav a { padding: 6px 7px; font-size: 12.5px; }
 }

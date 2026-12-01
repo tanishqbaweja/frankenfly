@@ -78,7 +78,7 @@ export class BrainJar {
     controls.autoRotate = !this.reduced;
     controls.autoRotateSpeed = 0.55;
     controls.target.set(0, 0.6, 0);
-    this.camera.position.set(-10.5, 3.2, -17.5);
+    this.camera.position.set(-9.0, 2.8, -14.9);
     controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(this._ar); });
     controls.addEventListener('end', () => { clearTimeout(this._ar); if (!this.reduced) this._ar = setTimeout(() => { controls.autoRotate = true; }, 6000); });
     this.controls = controls;
@@ -98,6 +98,7 @@ export class BrainJar {
     this.camera.fov = w / h < 0.85 ? 38 : 30;
     this.camera.updateProjectionMatrix();
     this.somaMat.uniforms.uScale.value = h * (this.renderer.getPixelRatio()) * 0.5;
+    if (this.glowMat) this.glowMat.uniforms.uScale.value = h * this.renderer.getPixelRatio() * 0.5;
   }
 
   _buildShells(shells) {
@@ -218,7 +219,7 @@ export class BrainJar {
           vec3 c = uCol[k];
           float rim = pow(1.0 - abs(dot(normalize(vNor), normalize(vV))), 1.8);
           float a = clamp(uAct[k], 0.0, 3.0);
-          float lit = 0.20 + 0.55 * rim + a * 0.55;
+          float lit = 0.20 + 0.55 * rim + a * 1.25;
           float p = 0.0;
           for (int j = 0; j < 3; j++) {
             float age = uPulse[k * 3 + j];
@@ -234,6 +235,39 @@ export class BrainJar {
     this.readouts = new THREE.Mesh(g, this.roMat);
     this.readouts.renderOrder = 0;
     this.scene.add(this.readouts);
+    // a glow at each read-out neuron's soma that flares with its activity (drawn over the glass, no depth test)
+    this.roSoma = this.roNeurons.map((x) => this.em(x.soma[0], x.soma[1], x.soma[2]));
+    const GP = new Float32Array(K * 3), GI = new Float32Array(K);
+    this.roSoma.forEach((v, i) => { GP[3 * i] = v.x; GP[3 * i + 1] = v.y; GP[3 * i + 2] = v.z; GI[i] = i; });
+    const gg = new THREE.BufferGeometry();
+    gg.setAttribute('position', new THREE.BufferAttribute(GP, 3));
+    gg.setAttribute('gid', new THREE.BufferAttribute(GI, 1));
+    this.glowMat = new THREE.ShaderMaterial({
+      uniforms: { uCol: this.roMat.uniforms.uCol, uAct: this.roMat.uniforms.uAct, uScale: { value: 400 } },
+      vertexShader: `attribute float gid; uniform float uAct[${K}]; uniform vec3 uCol[${K}]; uniform float uScale;
+        varying vec3 vC; varying float vA;
+        void main(){ int k = int(gid + 0.5); float a = clamp(uAct[k], 0.0, 3.0);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = uCol[k]; vA = min(1.0, a * 0.7);
+          gl_PointSize = (10.0 + a * 46.0) * uScale * 0.03 / -mv.z; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `varying vec3 vC; varying float vA;
+        void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float g = exp(-d * d * 3.5) + 0.6 * exp(-d * d * 28.0);
+          gl_FragColor = vec4(mix(vC, vec3(1.0), 0.35 * exp(-d * d * 28.0)) * g * vA * 1.4, 1.0); }`,
+      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    });
+    this.glow = new THREE.Points(gg, this.glowMat);
+    this.glow.renderOrder = 5;
+    this.scene.add(this.glow);
+    // labels that appear on a read-out group while it fires
+    const fire = [['GF', 'escape neuron fired', ['GF_L', 'GF_R'], COL.jump], ['MN9', 'tongue neuron firing', ['MN9_L'], COL.tongue],
+      ['DNg100', 'walking neurons firing', ['DNg100_L', 'DNg100_R'], COL.go], ['STOP', 'stop candidates firing', ['Foxglove_R', 'Bluebell_R'], COL.stop]];
+    this.fireTags = fire.map(([key, text, labels, colour]) => {
+      const el = document.createElement('div');
+      el.className = 'jar-tag fire';
+      el.style.color = colour; el.style.opacity = 0;
+      el.textContent = text;
+      this.tagsEl.appendChild(el);
+      return { key, el, ks: labels.map((l) => this.roNeurons.findIndex((x) => x.label === l)).filter((k) => k >= 0) };
+    });
   }
 
   _centroid(names) {
@@ -440,7 +474,10 @@ export class BrainJar {
     const v = new THREE.Vector3();
     const put = (el, p, opacity) => {
       v.copy(p).project(this.camera);
-      const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h + 34;
+      let x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h + 34;
+      const half = (el.offsetWidth || 120) / 2 + 8;
+      x = Math.max(half, Math.min(w - half, x));      // keep the tag inside the panel
+      y = Math.max(52, Math.min(h + 20, y));
       el.style.left = `${x}px`; el.style.top = `${y}px`;
       el.style.opacity = v.z < 1 && opacity > 0.02 ? opacity : 0;
     };
@@ -450,6 +487,12 @@ export class BrainJar {
       put(el, c.tagAt, c.present);
     }
     put(this.tags.flyWalk, this.flyWalkAt, this.cables.walk.cut);
+    for (const f of this.fireTags || []) {
+      let best = -1, act = 0;
+      for (const k of f.ks) if (this.roAct[k] > act) { act = this.roAct[k]; best = k; }
+      if (best < 0 || act < 0.08) { f.el.style.opacity = 0; continue; }
+      put(f.el, this.roSoma[best].clone().add(new THREE.Vector3(0, 0.55, 0)), Math.min(1, act * 0.9));
+    }
   }
 
   _loop() {
