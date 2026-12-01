@@ -22,7 +22,8 @@
   // The brain jar's MaleCNS packs (the Lab and the Operating table) start downloading at once, not after the 3D code.
   // js/brp.js takes each early download once. A script rather than <link rel=preload>, which Safari fetched twice.
   window.__early = {};
-  for (const n of ['somata', 'shells', 'readouts']) {
+  // only where a jar is drawn: the Lab (the default view) and the Operating table
+  if (!location.hash || /^#(lab|table)/.test(location.hash)) for (const n of ['somata', 'shells', 'readouts']) {
     const u = 'data/brain/' + n + '.brp';
     window.__early[u] = fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   }
