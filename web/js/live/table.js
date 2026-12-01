@@ -306,6 +306,8 @@ export class OperatingTable {
     this._inert('.tcontrols, .texps', true);
     document.querySelectorAll('#scrPick .scr-card').forEach((b) => { b.classList.toggle('active', b.dataset.id === id); b.disabled = true; });
     $('scrStatus').hidden = false; $('scrNote').hidden = false; $('scrOut').innerHTML = ''; $('scrStop').hidden = false;
+    // started from a link (the tour, the README) the screen panel is far below: show it, so its bars are seen filling in
+    if ($('tscreen').getBoundingClientRect().top > innerHeight * 0.6) $('tscreen').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
     if (location.hash.startsWith('#table')) history.replaceState(null, '', `#table/screen-${id}`);
     this._lastLink = `screen-${id}`;
     const cands = candidates(this.brain, this.types.code, this.types.names, s.target.flatMap((k) => this.meta.readouts[k].idx), s.top);
