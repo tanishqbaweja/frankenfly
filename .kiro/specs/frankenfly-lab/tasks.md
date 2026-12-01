@@ -59,3 +59,12 @@
     - Check it in the engine first: escape PVLP151 (44 → 20 Hz), tongue GNG108 (66 → 16), walking CB0244 (15 → 5).
     - Property test P10.
     _Requirements: R9.3, R9.4_
+
+- [x] 9. After release: what a judge would hit first
+  - [x] 9.1 Fail cleanly. If a browser's WebGPU rejects a shader or a buffer, catch it with error scopes, give the reason and play the recording. Stop the loop on a GPU error mid-run. Test both by injecting failures, and run the whole table in Firefox 161. _Requirements: R9.1_
+  - [x] 9.2 First replay under 5 s. Pack the 17.4 MB fly body with meshoptimizer (`tools/pack_fly_mesh.mjs`, round trip checked, pixel diff against the raw body). Prefetch it while the level builds and warm it while the intro is read. Preload the jar's packs. Measure with `tools/perf_pass.mjs`. _Requirements: R1.1, R1.2_
+  - [x] 9.3 Guide the next step:
+    - the quiet-brain hint offers a first experiment and a jump to all 8;
+    - a finished replay shows its result (the scoreboard's own sentence) and the next cut along the tour's path.
+    _Requirements: R1.1, R9.6_
+  - [x] 9.4 Phones. The Lab intro fits, with the tour link. The Evidence tables become one card per row. _Requirements: R8.5_
