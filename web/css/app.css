@@ -46,7 +46,7 @@ body {
 a { color: var(--fly); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover { color: #9ff2df; }
 button { font: inherit; color: inherit; }
-:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }   /* an outline: no component box-shadow can hide it */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
