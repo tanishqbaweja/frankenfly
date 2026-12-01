@@ -233,6 +233,8 @@
         <div class="srow stack"><span class="slabel">Disconnect</span>
           <div class="chks" id="disconnect"></div>
         </div>
+        <div class="xsil" id="xsil" hidden>Also disconnected, from the screen: <b id="xsilName"></b>
+          <button class="btn small" id="xsilClear" type="button">Reconnect</button></div>
         <p class="snote">Disconnecting is Shiu et al.'s silencing: the cells still fire, but their spikes reach no one.</p>
       </div>
       <div class="trun">
@@ -259,6 +261,24 @@
       <p class="exp-note">The numbers on these cards come from four runs of each experiment in this engine (1 s each,
         1.5 s with the stripes), each with different random input. Your run will differ a little.
         The brain alone: no body, no level, and no learning.</p>
+    </div>
+
+    <div class="panel tscreen" id="tscreen">
+      <div class="panel-h">Screen <span class="sub">which cells does it need? silence them one type at a time</span></div>
+      <p class="scr-lede">Neuroscientists find a circuit's key cells by silencing them one kind at a time and watching what
+        breaks. Your graphics card can do that here in seconds. It reruns an experiment once for each cell type with the
+        most synapses onto a read-out neuron, with that type silenced, and ranks what happens.</p>
+      <div class="scr-pick" id="scrPick"></div>
+      <div class="scr-status" id="scrStatus" hidden>
+        <span class="mono" id="scrMsg"></span><div class="gbar"><i id="scrBar"></i></div>
+        <button class="btn small" id="scrStop" type="button">Stop</button>
+      </div>
+      <div class="scr-out" id="scrOut"></div>
+      <p class="exp-note" id="scrNote" hidden>Each bar is the average of 2 runs (0.5 s each, 0.8 s with the stripes) on
+        your graphics card, with that cell type silenced in Shiu et al.'s way: the cells still fire, but their spikes reach
+        no one. The candidates are the cell types with the most excitatory synapses onto the read-out in MaleCNS. Rows
+        marked "our input cells" are the cells our electrode drives, a check that the screen works. All of this is the
+        model's answer.</p>
     </div>
   </div>
 </section>

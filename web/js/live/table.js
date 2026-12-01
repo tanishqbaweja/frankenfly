@@ -2,6 +2,7 @@
 // surgery tools, live read-outs (scope.js) and five experiments. Nothing downloads until "Assemble the brain".
 import { Scope } from './scope.js';
 import { bolts } from '../fx.js';
+import { SCREENS, candidates, setWiring, setCondition, runScreen } from './screen.js';
 
 const CHUNK_MS = 1.8;
 const $ = (id) => document.getElementById(id);
@@ -217,8 +218,123 @@ export class OperatingTable {
     $('driveTog').addEventListener('click', () => { this.driveOn = !this.driveOn; this._applyDrive(); });
     $('driveHz').addEventListener('input', () => { $('driveOut').textContent = `${$('driveHz').value} Hz`; if (this.driveOn) this._applyDrive(); });
     $('watchType').addEventListener('change', () => this._applyWatch());
+    $('scrPick').innerHTML = SCREENS.map((s) => `<button type="button" class="scr-card" data-id="${s.id}" disabled>
+      <b>${s.title}</b><span>${s.what}</span></button>`).join('');
+    $('scrPick').querySelectorAll('.scr-card').forEach((b) => b.addEventListener('click', () => this.runScreen(b.dataset.id)));
+    $('scrStop').addEventListener('click', () => { this._scrAbort = true; });
+    $('xsilClear').addEventListener('click', () => this._clearScreenSilence());
     this._initTypes();
     this._syncUI();
+  }
+
+  // ---------- the silencing screen ----------
+  _clearScreenSilence() {
+    if (this.brain) this.brain.setSilencedCells([]);
+    $('xsil').hidden = true;
+  }
+
+  async runScreen(id) {
+    const s = SCREENS.find((x) => x.id === id);
+    if (!s || this._screening || !this.types || !this.brain) return;
+    this._screening = true; this._scrAbort = false; this._scrAll = false;
+    this.setRunning(false);
+    this.gen++;
+    $('tableLive').classList.add('screening');
+    document.querySelectorAll('#scrPick .scr-card').forEach((b) => { b.classList.toggle('active', b.dataset.id === id); b.disabled = true; });
+    $('scrStatus').hidden = false; $('scrNote').hidden = false; $('scrOut').innerHTML = '';
+    if (location.hash.startsWith('#table')) history.replaceState(null, '', `#table/screen-${id}`);
+    const cands = candidates(this.brain, this.types.code, this.types.names, s.target.flatMap((k) => this.meta.readouts[k].idx), s.top);
+    const rows = [];
+    let base = null;
+    const t0 = performance.now();
+    $('scrMsg').textContent = 'Baseline run: nothing silenced';
+    $('scrBar').style.width = '0%';
+    try {
+      await runScreen(this.brain, this.meta, s, cands, {
+        onBaseline: (b) => { base = b; this._renderScreen(s, base, rows); },
+        onResult: (r) => {
+          rows.push(r);
+          this._renderScreen(s, base, rows);
+          $('scrMsg').textContent = `${rows.length} of ${cands.length} cell types silenced: last ${r.name}`;
+          $('scrBar').style.width = `${(100 * rows.length / cands.length).toFixed(1)}%`;
+        },
+        onCounts: (counts) => { if (this.jar) this.jar.pushLive(counts); },
+        aborted: () => this._scrAbort,
+      });
+      const secs = ((performance.now() - t0) / 1000).toFixed(0);
+      $('scrMsg').textContent = this._scrAbort ? `Stopped after ${rows.length} of ${cands.length} cell types`
+        : `Done: ${cands.length} cell types, ${2 * (cands.length + 1)} runs in ${secs} s on your graphics card`;
+    } catch (e) {
+      $('scrMsg').textContent = `The screen stopped: ${e.message}`;
+    } finally {
+      this._screening = false;
+      $('tableLive').classList.remove('screening');
+      document.querySelectorAll('#scrPick .scr-card').forEach((b) => { b.disabled = false; });
+      this._renderScreen(s, base, rows);
+      this._watchScreenRow(s, null);                     // back to the screen's own condition, live
+    }
+  }
+
+  _renderScreen(s, base, rows) {
+    if (base === null) { $('scrOut').innerHTML = ''; return; }
+    const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const sorted = [...rows].sort((a, b) => a.hz - b.hz);
+    const max = Math.max(base, ...rows.map((r) => r.hz), 1) * 1.06;
+    const pct = (v) => `${Math.max(0, Math.min(100, 100 * v / max)).toFixed(1)}%`;
+    const show = this._scrAll ? sorted : sorted.slice(0, 12);
+    const busy = this._screening;
+    const row = (r) => {
+      const ch = base > 0 ? `${r.hz < base ? '−' : '+'}${Math.abs(100 * (1 - r.hz / base)).toFixed(0)}%` : '';
+      const tip = `${r.name}: ${r.cells.length} cell${r.cells.length > 1 ? 's' : ''}, ${r.syn} synapses onto the ${s.targetLabel}. `
+        + `With them silenced: ${r.hz.toFixed(1)} Hz (baseline ${base.toFixed(1)} Hz, ${ch}).`;
+      return `<li class="scr-row${r.input ? ' ctrl' : ''}" title="${esc(tip)}">`
+        + `<span class="nm">${esc(r.name)}${r.input ? '<em>our input cells</em>' : r.self ? '<em>includes the read-out</em>' : ''}</span>`
+        + `<span class="r mono">${r.cells.length}</span>`
+        + `<span class="scr-track"><i style="width:${pct(r.hz)};background:${r.input ? '#5b6876' : s.colour}"></i><b style="left:${pct(base)}"></b></span>`
+        + `<span class="r mono">${r.hz.toFixed(0)}</span>`
+        + `<button type="button" class="btn small" data-ty="${r.ty}"${busy ? ' disabled' : ''}>Watch</button></li>`;
+    };
+    $('scrOut').innerHTML = `<div class="scr-head"><span>Silenced cell type</span><span class="r">Cells</span>`
+      + `<span>${esc(s.targetLabel)} with that type silenced<i class="scr-key"></i>baseline ${base.toFixed(0)} Hz</span><span class="r">Hz</span><span></span></div>`
+      + `<ol class="scr-list">${show.map(row).join('')}</ol>`
+      + (sorted.length > 12 ? `<button type="button" class="btn small" id="scrMore">${this._scrAll ? 'Show the top 12' : `Show all ${sorted.length}`}</button>` : '');
+    $('scrOut').querySelectorAll('.scr-row button').forEach((b) => b.addEventListener('click', () =>
+      this._watchScreenRow(s, rows.find((r) => String(r.ty) === b.dataset.ty))));
+    const more = $('scrMore');
+    if (more) more.addEventListener('click', () => { this._scrAll = !this._scrAll; this._renderScreen(s, base, rows); });
+  }
+
+  /** Run a screen's condition live, with one row's cell type silenced (or none). */
+  _watchScreenRow(s, row) {
+    if (this._screening || !this.brain) return;
+    const m = this.meta;
+    const cut = setWiring(this.brain, m, s);
+    this.driveOn = false; this.on.custom = 0;
+    $('driveTog').setAttribute('aria-pressed', 'false');
+    if (this.jar) this.jar.setLiveCustom([]);
+    for (const k of Object.keys(m.electrodes)) {
+      const hz = s.stim.on[k] || 0;
+      this.on[k] = hz;
+      const el = document.querySelector(`.erow[data-key="${k}"]`);
+      if (el && hz) { el.querySelector('input').value = hz; el.querySelector('output').textContent = `${hz} Hz`; }
+    }
+    document.querySelectorAll('#disconnect input').forEach((c) => { c.checked = false; });
+    $('snipBox').checked = !!s.stim.snip;
+    $('snipCount').textContent = s.stim.snip ? `${cut} cut` : '';
+    document.querySelectorAll('#wiringSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.w === 'real')));
+    $('rescramble').hidden = true;
+    this._freshCounters();
+    setCondition(this.brain, m, s, row ? row.cells : []);
+    this.on.stripes = s.stim.stripes ? 1 : 0;
+    if (this.jar) this.jar.setLiveElectrodes(this.on);
+    $('xsil').hidden = !row;
+    if (row) $('xsilName').textContent = `${row.name} (${row.cells.length} cell${row.cells.length > 1 ? 's' : ''})`;
+    this.exp = null;
+    document.querySelectorAll('#expGrid .exp').forEach((el) => el.classList.remove('active'));
+    this._syncUI();
+    this.setRunning(true);
+    $('tstatus').textContent = row ? `Live: the ${s.targetLabel} with ${row.name} silenced` : `Live: the screen's experiment, nothing silenced`;
+    if (row) $('tjarWrap').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
   }
 
   // ---------- any cell type ----------
@@ -229,8 +345,11 @@ export class OperatingTable {
       const code = new Uint16Array(tb);
       const members = tj.names.map(() => []);
       for (let i = 0; i < code.length; i++) if (code[i]) members[code[i] - 1].push(i);
-      this.types = { names: tj.names, counts: tj.counts, sup: tj.superclass.map((s) => s.replace(/_/g, ' ')), members,
+      this.types = { names: tj.names, counts: tj.counts, sup: tj.superclass.map((s) => s.replace(/_/g, ' ')), members, code,
         lower: new Map(tj.names.map((s, k) => [s.toLowerCase(), k])) };
+      document.querySelectorAll('#scrPick .scr-card').forEach((b) => { b.disabled = false; });
+      const want = location.hash.split('/')[1] || '';
+      if (want.startsWith('screen-') && SCREENS.some((s) => `screen-${s.id}` === want)) this.runScreen(want.slice(7));
       const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       $('typeList').innerHTML = tj.names.map((s, k) => `<option value="${esc(s)}" label="${tj.counts[k]} cell${tj.counts[k] > 1 ? 's' : ''} · ${esc(this.types.sup[k])}"></option>`).join('');
       $('typeCount').textContent = `drive or watch any of its ${tj.names.length.toLocaleString('en-US')} named types`;
@@ -324,8 +443,12 @@ export class OperatingTable {
   }
 
   resetBrain() {
-    this.gen++;
     this.brain.reset();
+    this._freshCounters();
+  }
+
+  _freshCounters() {
+    this.gen++;
     this.simTarget = 0; this.lastChunk = 0; this.hist = []; this.pace = [];
     this.scope.clear();
     if (this.jar) this.jar.clearLive();
@@ -333,10 +456,11 @@ export class OperatingTable {
 
   runExperiment(id) {
     const x = EXPERIMENTS.find((e) => e.id === id);
-    if (!x) return;
+    if (!x || this._screening) return;
     const m = this.meta;
     this.driveOn = false;                                   // experiments start without the any-type electrode
     this._applyDrive();
+    this._clearScreenSilence();
     for (const k of Object.keys(m.electrodes)) {
       const hz = x.on[k] || 0;
       this.on[k] = hz;
@@ -390,7 +514,7 @@ export class OperatingTable {
     requestAnimationFrame((t) => this._loop(t));
     if (this.scope && this.visible) this.scope.draw();
     const B = this.brain;
-    if (!B || !this.running || !this.visible) { this._lastNow = null; return; }
+    if (!B || !this.running || !this.visible || this._screening) { this._lastNow = null; return; }
     if (B.lost) { this.setRunning(false); $('tstatus').textContent = `The graphics card stopped the brain (${B.lost}). Reload the page to try again.`; return; }
     const dtw = this._lastNow === null ? 0 : Math.min(100, now - this._lastNow);
     this._lastNow = now;

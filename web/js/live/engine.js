@@ -306,10 +306,21 @@ export class LiveBrain {
 
   /** Shiu's silence(): the spikes of these neurons reach no one. */
   setSilenced(key, on) {
-    const g = this.meta.silence[key];
     if (on) this.silenced.add(key); else this.silenced.delete(key);
-    for (const i of g.idx) this.flagsCPU[i] &= ~16;
-    for (const k of this.silenced) for (const i of this.meta.silence[k].idx) this.flagsCPU[i] |= 16;
+    this._writeSilence();
+  }
+
+  /** Silence any extra cells (the silencing screen's current cell type); [] clears them. */
+  setSilencedCells(idx) {
+    this.extraSilenced = idx || [];
+    this._writeSilence();
+  }
+
+  _writeSilence() {
+    const f = this.flagsCPU;
+    for (let i = 0; i < f.length; i++) f[i] &= ~16;
+    for (const k of this.silenced) for (const i of this.meta.silence[k].idx) f[i] |= 16;
+    for (const i of this.extraSilenced || []) f[i] |= 16;
     this._writeFlags();
   }
 
