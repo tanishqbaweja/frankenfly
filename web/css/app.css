@@ -349,6 +349,7 @@ footer.foot a { color: var(--text-2); }
   .nav { gap: 0; }
   .nav a { padding: 6px 7px; font-size: 12.5px; }
 }
+@media (max-width: 380px) { .logo b { display: none; } }   /* the five views fit on a 360 px phone; the mark stays */
 
 /* ============================== Operating table (live brain) ============================== */
 .nav .live-dot { display: inline-block; width: 7px; height: 7px; margin-left: 3px; border-radius: 50%; background: var(--volt); box-shadow: 0 0 8px var(--volt); vertical-align: 1px; animation: liveblink 2.2s ease-in-out infinite; }
