@@ -87,3 +87,4 @@
     - a returning visitor's gate says the brain is cached on this device (it then assembles in about 1.5 s);
     - a device that runs the brain below 0.7x real time for 4 s is told that the read-outs still match the cards, because every rate is per second of brain time. Checked under 40x CPU throttling (0.1x) and with none (no note).
     _Requirements: R9.1, R9.4_
+  - [x] 9.11 A graphics card that never answers becomes an explained failure within a minute: "did not answer", shown with the recording, and a brain that arrives late is discarded. Tested with a `requestDevice` that never resolves: the page explained itself at 65 s. _Requirements: R9.1_

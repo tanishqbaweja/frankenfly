@@ -192,8 +192,14 @@ export class OperatingTable {
       });
       msg('Sending it to your graphics card', 0.97);
       const { LiveBrain } = await import('./engine.js');
-      this.brain = await LiveBrain.create(this.meta, rowptr, edges, stripes);
-      await this.brain.done();
+      // a graphics card that never answers becomes an explained failure (and the recording), not an endless veil
+      const minute = (p, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what)), 60000))]);
+      const creating = LiveBrain.create(this.meta, rowptr, edges, stripes);
+      this.brain = await minute(creating, 'the graphics card did not answer within a minute').catch((e) => {
+        creating.then((late) => late.destroy()).catch(() => {});   // if it answers later, let it go
+        throw e;
+      });
+      await minute(this.brain.done(), 'the graphics card did not finish loading the brain within a minute');
       await jarP;
       msg('Charging', 1);
       if (!this.reduced) { bolts($('tbolt2'), { duration: 1100 }); await new Promise((r) => setTimeout(r, 900)); }
