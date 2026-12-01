@@ -59,6 +59,8 @@ students and curious viewers. It lets you:
    - Its neurons fire in the 3D brain jar: the giant-fibre escape neuron, the tongue motor neuron, the walking neurons
      and the stop-signal candidates. Each flash is a spike from the recording.
    - The timeline shows every spike next to our code's inputs.
+   - When the replay ends, a card sums up what that setup showed. It offers the next cut, in the tour's order, ending
+     on the live brain.
 4. **Read the scoreboard.** It covers all 16 flies of the setup, real against scrambled, as k/n. Each row is marked
    **fly**, **our code**, **both** or **luck**.
 
