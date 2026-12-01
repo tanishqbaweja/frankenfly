@@ -158,16 +158,17 @@ export class BrainJar {
     const sizes = fams.map((f) => FAMILY_SIZE[f] ?? 1);
     this.somaMat = new THREE.ShaderMaterial({
       uniforms: { uCol: { value: cols }, uA: { value: alphas }, uSize: { value: sizes }, uScale: { value: 400 },
-        uHaz: { value: new THREE.Color(COL.hazard) }, uBase: { value: 0.022 }, uReveal: { value: 1 } },
+        uHaz: { value: new THREE.Color(COL.hazard) }, uBase: { value: 0.022 }, uReveal: { value: 1 }, uFill: { value: 0 } },
       vertexShader: `attribute float fam; attribute float actFly; attribute float actOurs;
         uniform vec3 uCol[${fams.length}]; uniform float uA[${fams.length}]; uniform float uSize[${fams.length}];
-        uniform float uScale; uniform float uBase; uniform vec3 uHaz; uniform float uReveal;
+        uniform float uScale; uniform float uBase; uniform vec3 uHaz; uniform float uReveal; uniform float uFill;
         varying vec3 vC;
         void main(){
           int f = int(fam + 0.5);
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           float a = clamp(actFly, 0.0, 3.0), o = clamp(actOurs, 0.0, 2.0);
-          vec3 c = uCol[f] * (uA[f] + a * 1.4) + uHaz * o * 0.9;
+          // uFill: a steady glow while the brain is being assembled (no flashes: a flash always means a spike)
+          vec3 c = uCol[f] * (uA[f] + uFill * 0.32 + a * 1.4) + uHaz * o * 0.9;
           // assembling: each neuron appears once the reveal passes its own random threshold (a reveal, not activity)
           uint x = uint(gl_VertexID);
           x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u;
@@ -463,8 +464,15 @@ export class BrainJar {
   /** Skip rendering while the jar's view is hidden. */
   setPaused(p) { this.paused = !!p; }
 
-  /** Assembling: show this fraction (0..1) of the neurons, each at its own random threshold. */
-  setReveal(x) { if (this.somaMat) this.somaMat.uniforms.uReveal.value = Math.max(0, Math.min(1, x)); }
+  /** Assembling: show this fraction (0..1) of the neurons, each at its own random threshold, with a steady fill glow. */
+  setReveal(x) {
+    if (!this.somaMat) return;
+    this.somaMat.uniforms.uReveal.value = Math.max(0, Math.min(1, x));
+    if (!this._fillOut) this.somaMat.uniforms.uFill.value = 1;
+  }
+
+  /** Assembled: the fill glow fades out, so that from here on only spikes light a neuron. */
+  endAssembly() { this._fillOut = true; if (this.somaMat) this.somaMat.uniforms.uReveal.value = 1; }
 
   /** Called every animation frame with the arena clock (sim seconds) or null when nothing plays. */
   update(t) {
@@ -489,6 +497,9 @@ export class BrainJar {
     for (const i of this._dirty || []) { this.actFly[i] = 0; this.actOurs[i] = 0; }
     this._dirty = new Set();
     const drive = { danger: 0, sugar: 0, eyes: 0, walk: 0 };
+    if (this._fillOut && this.somaMat.uniforms.uFill.value > 0) {
+      this.somaMat.uniforms.uFill.value = Math.max(0, this.somaMat.uniforms.uFill.value - dt / 1.6);
+    }
     if (this.live) {
       // live: decay the activity pushed by pushLive()
       const k = Math.exp(-dt / 0.14), fly = this.actFly, ours = this.actOurs;

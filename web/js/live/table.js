@@ -149,6 +149,7 @@ export class OperatingTable {
       $('tveil').hidden = true;
       $('tableLive').classList.remove('assembling');
       this._inert('.tcontrols, .texps, .tscreen', false);
+      if (this.jar) this.jar.endAssembly();
       this._syncUI();
       this.setRunning(true);
       const want = location.hash.split('/')[1] || '';
