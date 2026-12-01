@@ -85,6 +85,34 @@ def sha(b):
 STRIPES_MAX_HZ = 150.0
 
 
+def export_types(N, n, files):
+    """Every MaleCNS cell type, for the "any cell type" electrode and read-out: types.bin (uint16 per neuron, type
+    number + 1, 0 = no type) and types.json (names, cell counts, each type's most common superclass)."""
+    ty = N.sort_values("idx")["type"].astype(str).to_numpy()
+    sc = N.sort_values("idx")["superclass"].astype(str).to_numpy()
+    ok = ~np.isin(ty, ["None", "nan", ""])
+    names, inv, counts = np.unique(ty[ok], return_inverse=True, return_counts=True)
+    order = np.argsort(-counts, kind="stable")                  # biggest types first
+    rank = np.empty(len(names), np.int64)
+    rank[order] = np.arange(len(names))
+    code = np.zeros(n, np.uint16)
+    code[np.nonzero(ok)[0]] = (rank[inv] + 1).astype(np.uint16)
+    assert len(names) < 65535
+    sup = []
+    for k in order:
+        s = sc[ok][inv == k]
+        v, c = np.unique(s, return_counts=True)
+        sup.append(str(v[np.argmax(c)]))
+    raw = code.tobytes()
+    (OUT / "types.bin").write_bytes(raw)
+    files["types.bin"] = dict(bytes=len(raw), sha256=sha(raw))
+    tj = dict(names=[str(names[k]) for k in order], counts=[int(counts[k]) for k in order], superclass=sup,
+              typed_neurons=int(ok.sum()), coding="types.bin: uint16 per neuron = 1 + index into names; 0 = no type")
+    (OUT / "types.json").write_text(json.dumps(tj, separators=(",", ":")))
+    print(f"  types: {len(names)} types over {int(ok.sum())} neurons", flush=True)
+    return len(names)
+
+
 def export_stripes(npz, n, files):
     """The recorded eye-model input for the 1 s of moving stripes -> stripes.bin + its meta."""
     z = np.load(npz)
@@ -191,6 +219,7 @@ def main(fdir, cache, run_inputs, assets, inputs_npz):
     }
     inhib = np.unique(pre_s[w_s < 0])
     stripes = export_stripes(inputs_npz, n, files)
+    n_types = export_types(N, n, files)
     meta = dict(
         credit="MaleCNS v1.0, Berg et al., Cell 2026 (CC BY 4.0)",
         model="Shiu et al. 2024 leaky integrate-and-fire, as engine/sim/sim.py (the simulator of the recorded runs)",
@@ -199,7 +228,7 @@ def main(fdir, cache, run_inputs, assets, inputs_npz):
         constants=dict(dt_ms=0.1, v0_mV=-52.0, v_reset_mV=-52.0, v_th_mV=-45.0, t_mbr_ms=20.0, tau_ms=5.0,
                        t_rfc_ms=2.2, t_dly_ms=1.8, w_syn_mV=0.275, weight_scale=float(F["weight_scale"]),
                        f_poi=250.0, kick_mV=68.75, delay_steps=18, refractory_steps=22),
-        files=files, electrodes=electrodes, readouts=readouts, silence=silence, stripes=stripes,
+        files=files, electrodes=electrodes, readouts=readouts, silence=silence, stripes=stripes, n_types=n_types,
         encoding=dict(varint="LEB128, little-endian base-128", deg="out-degree per neuron, graph order",
                       col="targets per row ascending; first absolute, then differences",
                       wgt="signed synapse count, zigzag ((w << 1) ^ (w >> 31))"),

@@ -37,7 +37,7 @@ export class Scope {
     this.channels.forEach((c, j) => {
       let s = 0;
       for (const i of c.idx) s += counts[i];
-      const hz = s / c.idx.length / (ms / 1000);
+      const hz = c.idx.length ? s / c.idx.length / (ms / 1000) : 0;
       this.ema[j] += (hz - this.ema[j]) * a;
       const d = this.data[j];
       d.push([tMs, this.ema[j]]);
@@ -48,6 +48,16 @@ export class Scope {
   }
 
   current(key) { const j = this.channels.findIndex((c) => c.key === key); return j < 0 ? 0 : this.ema[j]; }
+
+  /** Change one lane (label, sub, idx) and clear its trace. */
+  setChannel(key, patch) {
+    const j = this.channels.findIndex((c) => c.key === key);
+    if (j < 0) return;
+    Object.assign(this.channels[j], patch);
+    this.data[j] = [];
+    this.ema[j] = 0;
+    this.dirty = true;
+  }
 
   draw() {
     if (!this.dirty) return;
@@ -70,6 +80,12 @@ export class Scope {
     }
     this.channels.forEach((c, j) => {
       const y0 = j * lh, base = y0 + lh - 6, top = y0 + 8;
+      if (!c.idx.length) {                     // an empty lane ("your pick" before a type is chosen)
+        ctx.fillStyle = c.colour; ctx.fillText(c.label, 10, y0 + lh / 2 - 1);
+        ctx.fillStyle = 'rgba(200,210,225,0.42)';
+        ctx.fillText(c.empty || '', x0 + 6, y0 + lh / 2 + 4);
+        return;
+      }
       const Y = (hz) => base - Math.min(1, hz / LANE_MAX_HZ) * (base - top);
       ctx.strokeStyle = 'rgba(255,255,255,0.07)';
       ctx.beginPath(); ctx.moveTo(x0, Math.round(base) + 0.5); ctx.lineTo(x1, Math.round(base) + 0.5); ctx.stroke();

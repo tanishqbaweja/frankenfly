@@ -199,6 +199,24 @@
     <div class="panel tcontrols">
       <div class="panel-h">Electrodes <span class="sub">our input: random spikes at the rate you set</span></div>
       <div class="electrodes" id="electrodes"></div>
+      <div class="anytype" id="anyType" hidden>
+        <div class="panel-h">Any cell type <span class="sub" id="typeCount"></span></div>
+        <div class="arow">
+          <span class="slabel">Drive</span>
+          <input class="tinput" id="driveType" list="typeList" placeholder="a cell type, e.g. DNa02" autocomplete="off" spellcheck="false" aria-label="Cell type to drive">
+          <button type="button" class="etog" id="driveTog" aria-pressed="false" aria-label="Drive this cell type: on or off" disabled><i></i></button>
+          <input type="range" id="driveHz" min="0" max="200" step="5" value="100" aria-label="Drive rate in Hz">
+          <output id="driveOut">100 Hz</output>
+        </div>
+        <p class="anote" id="driveNote"></p>
+        <div class="arow watch">
+          <span class="slabel">Watch</span>
+          <input class="tinput" id="watchType" list="typeList" placeholder="a cell type to read out, e.g. MDN" autocomplete="off" spellcheck="false" aria-label="Cell type to watch">
+        </div>
+        <p class="anote" id="watchNote"></p>
+        <p class="snote anote-wide">What happens here is the model's answer to your input. We have not checked these one by one.</p>
+        <datalist id="typeList"></datalist>
+      </div>
       <div class="panel-h">Surgery <span class="sub">change the brain while it runs</span></div>
       <div class="surgery">
         <div class="srow"><span class="slabel">Wiring</span>

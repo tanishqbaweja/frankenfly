@@ -288,7 +288,20 @@ export class LiveBrain {
     this.ratesCPU.fill(0);
     const dt = this.meta.constants.dt_ms * 1e-3;
     for (const e of Object.values(this.electrodes)) this.ratesCPU[e.id] = e.hz * dt;
+    if (this.custom) this.ratesCPU[15] = this.custom.hz * dt;
     this.device.queue.writeBuffer(this.rates, 0, this.ratesCPU);
+  }
+
+  /** The "any cell type" electrode (slot 15): Poisson drive into cells idx at hz. While it holds a cell, it takes over
+   * that cell's own electrode; clearing it gives the cell back. */
+  setCustom(idx, hz) {
+    const f = this.flagsCPU;
+    if (this.custom) for (const i of this.custom.idx) f[i] &= ~15;
+    for (const e of Object.values(this.electrodes)) for (const i of e.idx) f[i] = (f[i] & ~15) | e.id;
+    this.custom = { idx: idx || [], hz: Math.max(0, +hz || 0) };
+    for (const i of this.custom.idx) f[i] = (f[i] & ~15) | 15;
+    this._writeFlags();
+    this._writeRates();
   }
 
   /** Shiu's silence(): the spikes of these neurons reach no one. */

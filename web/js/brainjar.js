@@ -411,6 +411,15 @@ export class BrainJar {
     this._clearAct();
   }
 
+  /** Cells of the "any cell type" electrode: shown as ours (hazard colour) when they fire. */
+  setLiveCustom(idx) {
+    const el = this.electrodeOf;
+    for (const i of this._customIdx || []) el[i] = this._customWas.get(i);
+    this._customIdx = idx || [];
+    this._customWas = new Map(this._customIdx.map((i) => [i, el[i]]));
+    for (const i of this._customIdx) el[i] = 14;
+  }
+
   /** Which electrodes are on ({ key: hz }): our cables plug in while they drive the brain. */
   setLiveElectrodes(on) {
     const any = (keys) => keys.some((k) => (on[k] || 0) > 0);

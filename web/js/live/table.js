@@ -93,6 +93,9 @@ export class OperatingTable {
         ok = !!a && a.limits.maxStorageBufferBindingSize >= this.meta.nnz * 4 && a.limits.maxBufferSize >= this.meta.nnz * 4;
       } catch (e) { ok = false; }
     }
+    const want = location.hash.split('/')[1];
+    const xi = EXPERIMENTS.findIndex((e) => e.id === want);
+    if (xi >= 0 && ok) $('gateNote').textContent = `This link sets up experiment ${xi + 1}, "${EXPERIMENTS[xi].title}", as soon as the brain is assembled.`;
     if (!ok) {
       $('assemble').disabled = true;
       $('gateNote').innerHTML = 'This needs <b>WebGPU</b> with room for a 100 MB buffer, which this browser or device does not '
@@ -133,6 +136,8 @@ export class OperatingTable {
       $('tableLive').hidden = false;
       this.scope._resize();
       this.setRunning(true);
+      const want = location.hash.split('/')[1];
+      if (want && EXPERIMENTS.some((e) => e.id === want)) this.runExperiment(want);
     } catch (e) {
       this.started = false;
       $('gateProgress').hidden = true;
@@ -200,13 +205,71 @@ export class OperatingTable {
       { key: 'GF_R', label: 'Escape neuron, right', sub: 'giant fibre DNp01', colour: '#ff9d8a', idx: g('GF_R') },
       { key: 'DNg100', label: 'Walking neurons', sub: 'DNg100, both sides', colour: '#7fd59b', idx: g('DNg100_L', 'DNg100_R') },
       { key: 'STOP', label: 'Stop candidates', sub: 'Foxglove + Bluebell, right', colour: '#c49af2', idx: g('Foxglove_R', 'Bluebell_R') },
+      { key: 'custom', label: 'Your pick', sub: 'any cell type', colour: '#5fe3c6', idx: [], empty: 'choose a cell type under "Any cell type", Watch' },
     ]);
     $('expGrid').innerHTML = EXPERIMENTS.map((x, i) => `<article class="exp" data-id="${x.id}">
       <header><span class="n">${i + 1}</span><h3>${x.title}</h3></header>
       <p class="what">${x.what}</p><p class="watch"><b>Watch:</b> ${x.watch}</p>
       <button type="button" class="btn">Set it up</button></article>`).join('');
     $('expGrid').querySelectorAll('.exp').forEach((el) => el.querySelector('button').addEventListener('click', () => this.runExperiment(el.dataset.id)));
+    this.driveOn = false;
+    $('driveType').addEventListener('change', () => { if (this._typeOf($('driveType').value) !== null && !this.driveOn) this.driveOn = true; this._applyDrive(); });
+    $('driveTog').addEventListener('click', () => { this.driveOn = !this.driveOn; this._applyDrive(); });
+    $('driveHz').addEventListener('input', () => { $('driveOut').textContent = `${$('driveHz').value} Hz`; if (this.driveOn) this._applyDrive(); });
+    $('watchType').addEventListener('change', () => this._applyWatch());
+    this._initTypes();
     this._syncUI();
+  }
+
+  // ---------- any cell type ----------
+  async _initTypes() {
+    try {
+      const [tj, tb] = await Promise.all([fetch('data/live/types.json').then((r) => r.json()),
+        fetch('data/live/types.bin').then((r) => r.arrayBuffer())]);
+      const code = new Uint16Array(tb);
+      const members = tj.names.map(() => []);
+      for (let i = 0; i < code.length; i++) if (code[i]) members[code[i] - 1].push(i);
+      this.types = { names: tj.names, counts: tj.counts, sup: tj.superclass.map((s) => s.replace(/_/g, ' ')), members,
+        lower: new Map(tj.names.map((s, k) => [s.toLowerCase(), k])) };
+      const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      $('typeList').innerHTML = tj.names.map((s, k) => `<option value="${esc(s)}" label="${tj.counts[k]} cell${tj.counts[k] > 1 ? 's' : ''} · ${esc(this.types.sup[k])}"></option>`).join('');
+      $('typeCount').textContent = `drive or watch any of its ${tj.names.length.toLocaleString('en-US')} named types`;
+      $('anyType').hidden = false;
+    } catch (e) { /* without the type table the panel stays hidden */ }
+  }
+
+  _typeOf(s) {
+    if (!this.types) return null;
+    const k = this.types.lower.get(String(s || '').trim().toLowerCase());
+    return k === undefined ? null : k;
+  }
+
+  _typeLabel(k) { const n = this.types.counts[k]; return `${n} cell${n > 1 ? 's' : ''} · ${this.types.sup[k]}`; }
+
+  _applyDrive() {
+    const k = this._typeOf($('driveType').value);
+    if (k === null) this.driveOn = false;
+    const on = k !== null && this.driveOn, hz = on ? +$('driveHz').value : 0;
+    const cells = on ? this.types.members[k] : [];
+    $('driveNote').textContent = k !== null ? this._typeLabel(k) : ($('driveType').value.trim() ? 'No cell type by that name.' : '');
+    this.brain.setCustom(cells, hz);
+    if (this.jar) this.jar.setLiveCustom(cells);
+    this.on.custom = hz;
+    $('driveTog').disabled = k === null;
+    $('driveTog').setAttribute('aria-pressed', String(on));
+    this._activeExp(null);
+    this._syncUI();
+  }
+
+  _applyWatch() {
+    const k = this._typeOf($('watchType').value);
+    if (k === null) {
+      $('watchNote').textContent = $('watchType').value.trim() ? 'No cell type by that name.' : '';
+      this.scope.setChannel('custom', { label: 'Your pick', sub: 'any cell type', idx: [] });
+      return;
+    }
+    $('watchNote').textContent = `${this._typeLabel(k)}: the bottom read-out lane shows their mean rate`;
+    this.scope.setChannel('custom', { label: this.types.names[k], sub: this._typeLabel(k), idx: this.types.members[k] });
   }
 
   setElectrode(k, hz) {
@@ -270,7 +333,10 @@ export class OperatingTable {
 
   runExperiment(id) {
     const x = EXPERIMENTS.find((e) => e.id === id);
+    if (!x) return;
     const m = this.meta;
+    this.driveOn = false;                                   // experiments start without the any-type electrode
+    this._applyDrive();
     for (const k of Object.keys(m.electrodes)) {
       const hz = x.on[k] || 0;
       this.on[k] = hz;
@@ -304,6 +370,9 @@ export class OperatingTable {
   _activeExp(id) {
     this.exp = id;
     document.querySelectorAll('#expGrid .exp').forEach((el) => el.classList.toggle('active', el.dataset.id === id));
+    // a set-up experiment gets its own link (#table/<id>), so a teacher can send a class straight to it
+    const want = id ? `#table/${id}` : '#table';
+    if (location.hash.startsWith('#table') && location.hash !== want) history.replaceState(null, '', want);
   }
 
   _syncUI() {
