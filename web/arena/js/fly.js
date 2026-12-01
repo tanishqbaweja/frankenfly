@@ -1080,17 +1080,44 @@ function meshBox(root, keep) {
   return box;
 }
 
+// Frankenfly: the fly's files download while the level builds (prefetchNeuroMechFly at the start of main.js); each
+// prefetched request is taken once by the loader, so a buffer the rig may change is never handed out twice.
+const DECODER = '../../vendor/meshoptimizer-0.22.0/meshopt_decoder.module.js';
+const PACKED = 'fly_meshes_v2_mopt';
+const early = new Map();
+const getJSON = (url) => fetchJSON(url);
+const getBuf = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); });
+function take(url, get) {
+  const p = early.get(url);
+  early.delete(url);
+  return p || get(url);
+}
+function start(url, get) {
+  const p = get(url);
+  p.catch(() => { /* the loader reports it when it takes this request */ });
+  early.set(url, p);
+  return p;
+}
+export function prefetchNeuroMechFly(manifestUrl, opts = {}) {
+  const base = manifestUrl.slice(0, manifestUrl.lastIndexOf('/') + 1);
+  start(manifestUrl, getJSON).then((man) => start(base + man.bin.file, getBuf)).catch(() => {});
+  if (opts.meshes === 'v2' && typeof WebAssembly === 'object') {
+    start(base + 'fly_manifest_v2.json', getJSON);
+    start(base + PACKED + '.json', getJSON);
+    start(base + PACKED + '.bin', getBuf);
+    import(DECODER).catch(() => {});
+  }
+}
+
 // The packed remeshed body: meshoptimizer codecs (16-bit positions in each mesh's box, 16-bit octahedral normals, the
 // index codec), decoded into the layout of fly_meshes_v2.bin: float32 xyz, float32 normals, uint16 indices.
 async function unpackFlyMeshes(base, man2) {
-  const pk = await fetchJSON(base + 'fly_meshes_v2_mopt.json');
+  const pk = await take(base + PACKED + '.json', getJSON);
   if (pk.source.bytes !== man2.bin.bytes || pk.source.md5 !== man2.bin.md5) throw new Error('made from another body');
-  const { MeshoptDecoder } = await import('../../vendor/meshoptimizer-0.22.0/meshopt_decoder.module.js');
+  const { MeshoptDecoder } = await import(DECODER);
   if (!MeshoptDecoder.supported) throw new Error('no WebAssembly');
   await MeshoptDecoder.ready;
-  const r = await fetch(base + pk.file);
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const src = new Uint8Array(await r.arrayBuffer());
+  const src = new Uint8Array(await take(base + pk.file, getBuf));
   if (src.byteLength !== pk.bytes) throw new Error('size mismatch');
   const out = new ArrayBuffer(man2.bin.bytes);
   const part = ([o, l]) => src.subarray(o, o + l);
@@ -1113,15 +1140,13 @@ async function unpackFlyMeshes(base, man2) {
 }
 
 export async function loadNeuroMechFly(manifestUrl, opts = {}) {
-  const man = await fetchJSON(manifestUrl);
+  const man = await take(manifestUrl, getJSON);
   const base = manifestUrl.slice(0, manifestUrl.lastIndexOf('/') + 1);
-  const r = await fetch(base + man.bin.file);
-  if (!r.ok) throw new Error(`fly meshes: HTTP ${r.status}`);
-  const buf = await r.arrayBuffer();
+  const buf = await take(base + man.bin.file, getBuf).catch((e) => { throw new Error(`fly meshes: ${e.message}`); });
   if (buf.byteLength !== man.bin.bytes) throw new Error('fly meshes: size mismatch');
   // fix round 1: opts.meshes 'v2' also loads the remeshed body (fly_manifest_v2.json + its bin) for drawing
   if (opts.meshes === 'v2') {
-    const man2 = await fetchJSON(base + 'fly_manifest_v2.json');
+    const man2 = await take(base + 'fly_manifest_v2.json', getJSON);
     // Frankenfly: the packed body (tools/pack_fly_mesh.mjs, about 4 MB on the wire instead of 11.8), decoded into the
     // original layout; the raw file is the fallback
     let buf2 = await unpackFlyMeshes(base, man2).catch((e) => { console.warn('packed fly meshes:', e.message); return null; });

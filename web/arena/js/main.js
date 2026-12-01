@@ -35,7 +35,7 @@ import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { params, fetchJSON, s2t, SIM_TO_THREE, clamp, smoother, smoothstep } from './util.js';
 import { loadModels, buildLevel, updateParallax, updateCoin, updateEnemy } from './level.js';
-import { loadNeuroMechFly, loadBackupFly, proboscisAngles } from './fly.js';
+import { loadNeuroMechFly, loadBackupFly, proboscisAngles, prefetchNeuroMechFly } from './fly.js';
 import { Recording } from './replay.js';
 import { Hud } from './hud.js';
 import { FocusFX } from './focus.js';
@@ -156,6 +156,8 @@ async function main() {
   renderer.shadowMap.type = { basic: THREE.BasicShadowMap, pcf: THREE.PCFShadowMap, vsm: THREE.VSMShadowMap }[P.shadowType] ?? THREE.PCFSoftShadowMap;
   if (P.pcss > 0) { patchPCSS(); renderer.shadowMap.type = THREE.PCFShadowMap; }   // GR: soft contact-hardening shadows
 
+  // Frankenfly: the fly's files (the largest download) start now, in parallel with the level, the recording and the sky
+  if (P.fly !== 'backup') prefetchNeuroMechFly('models/neuromechfly/fly_manifest.json', { meshes: P.flymesh });
   say('loading level and recording...');
   const [level, recJson] = await Promise.all([fetchJSON(P.level), fetchJSON(P.rec)]);
   // run-3 pass: resolve the run-3 'auto' parameters (runs 1-2 get their old values) before anything is built from them
