@@ -76,3 +76,7 @@
     - replays run at 1x;
     - Next event skips to the end card when nothing is left.
     _Requirements: R1.2, R9.6_
+  - [x] 9.6 Share the graphics card fairly. The brain and the jar run on the same GPU:
+    - the jar draws only while it is on screen, which took the silencing screen at 1800x1200 from 70 to 233 s down to 20 s, and the README and gallery screenshots were retaken;
+    - if the brain still falls behind real time, the jar drops to 30 fps for the visit (at 1800x1200, 0.54 to 1.04x became a steady 1.00x).
+    _Requirements: R9.1, R9.4_
