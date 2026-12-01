@@ -6,12 +6,15 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { s2t, rng, range, lerp, smoothstep, simYawToModelRotY } from './util.js';
 
 const QP = '../assets/quaternius_platformer-game-kit/glTF/';
+const NEUTRAL = new URLSearchParams(location.search).get('neutral') === '1';   // Frankenfly
 export const MODEL_URLS = {
   groundTop: QP + 'Modular_Platforms_3D/Cube_Grass_Side_Tall.gltf',
   groundTopInner: QP + 'Modular_Platforms_3D/Cube_Grass_Center_Tall.gltf',
   groundFace: QP + 'Modular_Platforms_3D/Cube_Grass_SideCenter_Tall.gltf',
   brick: QP + 'Cubes/Cube_Bricks.gltf',
-  question: QP + 'Cubes/Cube_Question.gltf',
+  // Frankenfly: with ?neutral=1 (the Lab's default) the '?' blocks become plain crates and the pipes stone grey, so
+  // the level reads as a generic platformer, not as any particular game
+  question: QP + (NEUTRAL ? 'Cubes/Cube_Crate.gltf' : 'Cubes/Cube_Question.gltf'),
   pipeStraight: QP + 'Level_and_Mechanics/Pipe_Straight.gltf',
   pipeEnd: QP + 'Level_and_Mechanics/Pipe_End.gltf',
   coin: QP + 'Powerups_and_Pickups/Coin.gltf',
@@ -147,9 +150,10 @@ export function buildLevel(level, models, { sky, pitch = 0, groundExtra = 0, hig
 
   // ---- material tweaks and recolours (INDEX.txt suggestions)
   for (const k of Object.keys(models)) tuneMaterials(models[k].scene);
-  recolour(models.question.scene, { Blue: { color: '#c98b05' }, Blue_Dark: { color: '#f4bb12' }, White: { color: '#fff8e8' } });
+  if (!NEUTRAL) recolour(models.question.scene, { Blue: { color: '#c98b05' }, Blue_Dark: { color: '#f4bb12' }, White: { color: '#fff8e8' } });
   recolour(models.brick.scene, { Red: { color: '#b8562e' }, Red_Dark: { color: '#6f2c18' } });
-  for (const k of ['pipeStraight', 'pipeEnd']) recolour(models[k].scene, { Pipe: { color: '#2e9e3e' }, Pipe_Light: { color: '#5bcb5f' } });
+  for (const k of ['pipeStraight', 'pipeEnd']) recolour(models[k].scene, NEUTRAL   // Frankenfly: stone grey when neutral
+    ? { Pipe: { color: '#6b7884' }, Pipe_Light: { color: '#9aa6b2' } } : { Pipe: { color: '#2e9e3e' }, Pipe_Light: { color: '#5bcb5f' } });
   recolour(models.coin.scene, { Gold: { color: '#ffc21a', emissive: '#7a4a00', emissiveIntensity: 0.55, roughness: 0.35 },
     Gold_Dark: { color: '#d48a00', emissive: '#4a2a00', emissiveIntensity: 0.4, roughness: 0.4 } });
 

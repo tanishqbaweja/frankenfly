@@ -18,7 +18,7 @@ export class Arena {
   now() { const r = this.replay; return r && r.now ? r.now : null; }
 
   url(run) {
-    const base = `arena/index.html?embed=1&speed=1&hud=0&inset=0&cue=0`;
+    const base = `arena/index.html?embed=1&neutral=1&speed=1&hud=0&inset=0&cue=0`;
     const look = this.look === 'v1' ? '&look=v1' : '';
     return `${base}&rec=../data/${run.dir}rec.json&level=../data/${run.dir}level.json&${run.arena}${look}`;
   }

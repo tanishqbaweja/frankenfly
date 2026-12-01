@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Property tests after each agent turn",
+  "description": "When the agent finishes a turn, run the node:test + fast-check property tests (time maps, spike windows, activity kernel, degree-preserving shuffle, k/n formatting, scoreboard recomputation).",
+  "version": "1",
+  "when": {
+    "type": "agentStop"
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npm test"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Validate the run data",
+  "description": "When the exporter or the exported data changes, recompute every scoreboard k/n from the per-fly records and check the run files (tools/validate_data.mjs, design property P4).",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["tools/export_data.py", "web/data/setups.json", "web/data/runs/**/neuro.json"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "node tools/validate_data.mjs"
+  }
+}

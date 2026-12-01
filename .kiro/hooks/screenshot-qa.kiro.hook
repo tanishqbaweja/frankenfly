@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Screenshot QA of every view",
+  "description": "On demand: capture every view at 1920x1080, 1366x768 and 390x844 with tools/qa_screens.mjs and review each image at full size.",
+  "version": "1",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Run `npm run qa` (tools/qa_screens.mjs; it serves web/ and saves screenshots to qa/out/). Open every screenshot at full size. For each one, check: nothing overlaps or is clipped, text is readable on the dark theme, every number shown matches web/data/setups.json, every behaviour label says whose it is (fly or our code), no wording breaks .kiro/steering/science-honesty.md, and nothing looks blocky or unfinished. List each problem with the file name and a fix, then fix them."
+  }
+}

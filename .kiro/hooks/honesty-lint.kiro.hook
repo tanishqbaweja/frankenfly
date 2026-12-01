@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Honesty lint on user-facing text",
+  "description": "Whenever user-facing text changes, run tools/honesty_lint.mjs: no 'conscious', 'uploaded', 'sees', 'tastes', 'eats', no luck called a dodge, no third-party game names (rules in .kiro/steering/science-honesty.md).",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["web/index.html", "web/js/**/*.js", "README.md", "engine/RESULTS.md", "web/data/setups.json"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "node tools/honesty_lint.mjs"
+  }
+}
