@@ -602,16 +602,21 @@ export class BrainJar {
     }
   }
 
+  /** Draw at most one frame every `ms` (0: every display frame). The live table caps a GPU that falls behind. */
+  setFrameCap(ms) { this.frameCap = ms || 0; }
+
   _loop() {
-    const tick = () => {
+    let last = 0;
+    const tick = (now = performance.now()) => {
+      this._raf = requestAnimationFrame(tick);
+      if (this.paused) { this.clock.getDelta(); return; }
+      if (this.frameCap && now - last < this.frameCap - 1) return;   // skipped: the next frame's dt covers this one
+      last = now;
       const dt = Math.min(0.1, this.clock.getDelta());
       const wall = this.clock.elapsedTime;
-      if (!this.paused) {
-        this.controls.update();
-        this._frame(wall, dt);
-        this.renderer.render(this.scene, this.camera);
-      }
-      this._raf = requestAnimationFrame(tick);
+      this.controls.update();
+      this._frame(wall, dt);
+      this.renderer.render(this.scene, this.camera);
     };
     tick();
   }

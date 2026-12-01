@@ -659,6 +659,12 @@ export class OperatingTable {
     const act = h.length ? h[h.length - 1][2] : 0;
     const p = this.pace;
     const x = p.length > 1 ? (p[p.length - 1][1] - p[0][1]) / Math.max(1, p[p.length - 1][0] - p[0][0]) : 0;
+    // a graphics card that cannot both draw the jar and run the brain at full speed (a large window on built-in
+    // graphics): the jar drops to 30 frames a second for the rest of the visit, and the brain gets the time back
+    if (this.jar && !this._jarCapped && this.running && tMs > 3000) {
+      this._slowN = x > 0 && x < 0.9 * this.speed ? (this._slowN || 0) + 1 : 0;
+      if (this._slowN >= 15) { this._jarCapped = true; this.jar.setFrameCap(33); }
+    }
     const anyOn = Object.values(this.on).some((v) => v > 0);
     $('tableHint').hidden = anyOn || act > 0 || !$('stripesAgain').hidden;   // the stripes' replay prompt takes that spot
     const fmt = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)} M` : v >= 1e4 ? `${Math.round(v / 1e3)} k` : `${Math.round(v)}`;
