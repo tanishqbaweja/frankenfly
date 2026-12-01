@@ -1,0 +1,9 @@
+# binary data: never touch line endings (the live brain pack has no NUL bytes, so git could take it for text)
+*.bin binary
+*.brp binary
+*.glb binary
+*.hdr binary
+*.npz binary
+*.jpg binary
+*.png binary
+*.woff2 binary
