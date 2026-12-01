@@ -219,14 +219,15 @@ async function renderEvidence() {
     const rows = Object.fromEntries(s.rows.map((r) => [r.key, r]));
     const cells = keys.map((k) => {
       const r = rows[k];
-      if (!r) return '<td class="num">·</td>';
+      const lab = ` data-label="${escapeHTML(labelFor(k))}"`;   // phones show each row as a card
+      if (!r) return `<td class="num na"${lab}>·</td>`;
       const real = formatKN(r.real), scr = formatKN(r.scrambled);
-      if (!real && !scr) return `<td>${escapeHTML(r.why_real || 'n/a')}</td>`;
-      return `<td class="num"><span class="real" style="color:var(--go)">${real || '–'}</span> · <span style="color:var(--stop)">${scr || '–'}</span></td>`;
+      if (!real && !scr) return `<td${lab}>${escapeHTML(r.why_real || 'n/a')}</td>`;
+      return `<td class="num"${lab}><span class="real" style="color:var(--go)">${real || '–'}</span> · <span style="color:var(--stop)">${scr || '–'}</span></td>`;
     }).join('');
     return `<tr><td><b>WALK ${s.walk}<br>SENSES ${s.senses}</b><br><small style="color:var(--text-3)">${escapeHTML(s.source)}</small></td>${cells}</tr>`;
   }).join('');
-  $('evidenceTable').innerHTML = `<div style="overflow-x:auto"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>
+  $('evidenceTable').innerHTML = `<div style="overflow-x:auto"><table class="stack"><thead>${head}</thead><tbody>${body}</tbody></table></div>
     <p style="font-size:12.5px"><span style="color:var(--go)">real wiring</span> · <span style="color:var(--stop)">scrambled wiring</span>, k/n over 16 flies each. A dash: never measured, because the scrambled fly never walked to a coin or an enemy.</p>`;
   const groups = await fetchJSON('data/brain/groups.json');
   const { renderScramble } = await import('./scramble.js');
@@ -243,12 +244,12 @@ async function renderLiveCheck() {
       const ro = Object.entries(p.readouts).filter(([k]) => RO_LABEL[k])
         .map(([k, r]) => `${RO_LABEL[k]} ${r.ref_hz} / ${r.live_hz}`).join(', ');
       return `<tr><td><b>${escapeHTML(INPUT_LABEL[p.electrode] || p.electrode)}</b>, ${p.hz} Hz<br><small style="color:var(--text-3)">${p.ms} ms</small></td>`
-        + `<td class="num">${p.spikes_ref.toLocaleString('en-US')} / ${p.spikes_live.toLocaleString('en-US')}</td>`
-        + `<td class="num">${p.identical_ms} ms${p.identical_ms >= p.ms ? ' (all of it)' : ''}</td>`
-        + `<td class="num">${(100 * p.matched_spike_fraction).toFixed(2)}%</td>`
-        + `<td>${ro ? escapeHTML(ro) + ' Hz' : '<span style="color:var(--text-3)">none of them fire</span>'}</td></tr>`;
+        + `<td class="num" data-label="Spikes, simulator / live">${p.spikes_ref.toLocaleString('en-US')} / ${p.spikes_live.toLocaleString('en-US')}</td>`
+        + `<td class="num" data-label="Every neuron identical for">${p.identical_ms} ms${p.identical_ms >= p.ms ? ' (all of it)' : ''}</td>`
+        + `<td class="num" data-label="Spikes in the same window">${(100 * p.matched_spike_fraction).toFixed(2)}%</td>`
+        + `<td data-label="Read-outs, simulator / live">${ro ? escapeHTML(ro) + ' Hz' : '<span style="color:var(--text-3)">none of them fire</span>'}</td></tr>`;
     }).join('');
-    $('liveCheck').innerHTML = `<div style="overflow-x:auto"><table><thead><tr><th>Input</th><th>Spikes, simulator / live</th>`
+    $('liveCheck').innerHTML = `<div style="overflow-x:auto"><table class="stack"><thead><tr><th>Input</th><th>Spikes, simulator / live</th>`
       + `<th>Every neuron identical for</th><th>Spikes in the same window</th><th>Read-outs, simulator / live</th></tr></thead>`
       + `<tbody>${rows}</tbody></table></div><p style="font-size:12.5px">Graph hash ${escapeHTML(v.graph_hash.slice(0, 16))}…, `
       + `the same as the recorded runs. Live side run on ${escapeHTML(v.adapter)} graphics.</p>`;

@@ -153,7 +153,7 @@ There is no build step and no install, and it needs no server code. Any static s
 
 ```bash
 npm install                   # fast-check, for the property tests
-npm run check                 # honesty lint + data validation + property tests
+npm run check                 # honesty lint + data validation + syntax check + property tests
 npm run qa                    # Playwright screenshots of every view at 3 sizes (needs: npm i -D playwright)
 ```
 
@@ -161,7 +161,7 @@ npm run qa                    # Playwright screenshots of every view at 3 sizes 
 |---|---|
 | `tools/honesty_lint.mjs` | Fails on overclaiming words: "conscious", "uploaded", "sees", "tastes", "eats", a "dodge" that was luck. Also fails on third-party game names. | <!-- honesty-lint: quoted -->
 | `tools/validate_data.mjs` | Checks the schema, the 8 runs' files and the spike order. Recomputes all 52 scoreboard numbers. |
-| `tests/` | Property-based tests (node:test + fast-check). They cover the timeline mapping, spike windows, the activity kernel, the degree-preserving shuffle, k/n formatting, the scoreboard, the live brain's connection pack, its scramble and its snip (properties P1 to P9 in the design). |
+| `tests/` | Property-based tests (node:test + fast-check). They cover the timeline mapping, spike windows, the activity kernel, the degree-preserving shuffle, k/n formatting, the scoreboard, the live brain's connection pack, its scramble, its snip and the silencing screen's candidate list (properties P1 to P10 in the design). |
 | `tools/validate_live_ref.py` + `tools/validate_live.mjs` | Run the runs' PyTorch simulator and the WebGPU engine on the same random input, compare every neuron's spike counts, and write `web/data/live/validation.json` (shown on the Evidence page). |
 
 ## How it is built
@@ -178,7 +178,7 @@ tests/      property tests
 
 The build is spec-driven, from `.kiro/specs/frankenfly-lab/`:
 - **Requirements** in EARS form.
-- **Design** with six correctness properties.
+- **Design** with ten correctness properties (P1 to P10), each one a property test.
 - **Tasks.**
 
 The steering files keep every change inside the honesty rules. The hooks automate four things:

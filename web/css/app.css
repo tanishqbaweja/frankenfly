@@ -274,6 +274,16 @@ button { font: inherit; color: inherit; }
 .doc td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .doc td.real { color: var(--go); }
 .doc td.scr { color: var(--stop); }
+/* phones: wide data tables become one card per row, each value under its column's name */
+@media (max-width: 640px) {
+  .doc table.stack thead { display: none; }
+  .doc table.stack, .doc table.stack tbody, .doc table.stack tr, .doc table.stack td { display: block; width: 100%; }
+  .doc table.stack tr { padding: 12px 0; border-bottom: 1px solid var(--line-2); }
+  .doc table.stack td { border: 0; padding: 3px 0; white-space: normal; }
+  .doc table.stack td.na { display: none; }
+  .doc table.stack td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 1px; font-size: 10.5px;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); font-weight: 700; font-family: var(--font); }
+}
 .doc .callout { padding: 14px 16px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); margin: 16px 0; }
 .doc .callout strong { color: var(--text); }
 .doc .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
@@ -486,6 +496,8 @@ footer.foot a { color: var(--text-2); }
 .tour h2 { margin: 3px 0 6px; font-size: 17px; }
 .tour p { margin: 0 0 12px; font-size: 14px; color: var(--text-2); max-width: 70ch; }
 .tour .btn { margin-right: 8px; text-decoration: none; }
+.tour > li { max-width: none; }                  /* the cards and the class questions share one column */
+.tour + .callout { max-width: 860px; }
 .intro-tour { margin: 14px 0 0 !important; font-size: 13.5px !important; color: var(--text-2); }
 .intro-tour a { color: var(--volt); font-weight: 600; }
 .to-live { display: inline-flex; align-items: center; gap: 8px; margin: 10px 14px 12px; padding: 8px 12px; border-radius: 10px; font-size: 13px; color: var(--text-2); text-decoration: none; background: rgba(198, 255, 74, 0.05); box-shadow: inset 0 0 0 1px rgba(198, 255, 74, 0.35); }
