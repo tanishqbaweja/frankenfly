@@ -42,6 +42,7 @@ for (const rel of FILES) {
   if (!fs.existsSync(p)) continue;
   const lines = userText(rel, fs.readFileSync(p, 'utf8'));
   lines.forEach((line, i) => {
+    if (line.includes('honesty-lint: quoted')) return;   // a line that quotes the rules themselves
     for (const r of RULES) {
       if (!r.re.test(line)) continue;
       if (r.allow && r.allow.some((a) => a.test(line))) continue;
