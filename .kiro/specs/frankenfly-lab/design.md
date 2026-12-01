@@ -71,7 +71,7 @@ pixels and `timelineToSim(x, ...)` maps back. These are pure and property-tested
 - **Input windows** are hatched bands: danger drive above 0, sugar input on, sky drift.
 - **Markers:** coin touch, enemy contact (hit or cleared), jump start and flag. Clicking a marker seeks there.
 
-### switchboard.js
+### The switchboard (in app.js)
 - Three toggles, built as real `<button aria-pressed>` elements styled as knife switches:
   - Brain: Real / Scrambled;
   - WALK: Plugged / Cut;
@@ -155,6 +155,25 @@ source}` and is rendered as two columns (real, scrambled). The changed row flash
   chunk count.
 - **Surgery** (`connections.js`, pure). The scramble is a Fisher-Yates swap of targets only. A snip zeroes the counts of
   the chosen connections. Disconnect is a per-neuron flag that `deliver` skips.
+
+- **Locality.** The exporter renumbers neurons by cell type, then by soma position (a Morton code), so connected cells
+  sit close together. That makes the delta-coded targets smaller: the download went from 50 to 39 MB. `perm.bin` maps
+  each number back to the graph's own numbering, and the decoder applies it, so the engine sees the runs' graph exactly.
+- **The silencing screen** (`screen.js`).
+  - Candidates are a read-out's input cell types, ranked by net signed synapses onto it (property P10).
+  - Each candidate runs once per seed with that type disconnected, and the screen ranks the drop in the read-out's
+    rate.
+- **Listen** (`audio.js`).
+  - Each read-back window's spike count for one lane becomes that many clicks, spread at random over the window and
+    scheduled ahead.
+  - A limiter keeps a busy lane from clipping.
+- **Failure paths.**
+  - WebGPU error scopes guard the creation (the message names the reason, and the recording plays).
+  - An uncaptured GPU error stops the loop with its reason.
+  - The decoder retries a download that stalls for 15 s, up to three times.
+- **One graphics card, shared.**
+  - The table's jar draws only while it is on screen, and drops to 30 fps if the brain falls behind real time.
+  - The Lab's replay and loop sleep while another view is shown.
 
 ### Correctness properties (continued)
 | # | Property |
