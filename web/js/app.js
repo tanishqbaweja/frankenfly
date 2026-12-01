@@ -31,6 +31,8 @@ function showView() {
   const view = currentView();
   for (const id of VIEWS) $(`view-${id}`).hidden = id !== view;
   document.querySelectorAll('.nav a').forEach((a) => a.setAttribute('aria-current', a.dataset.view === view ? 'page' : 'false'));
+  document.title = { lab: 'Frankenfly: reanimate a real fly brain', table: 'Operating table: the whole fly brain, live · Frankenfly',
+    tour: 'A five-minute tour · Frankenfly', evidence: 'Evidence · Frankenfly', how: 'How it works · Frankenfly' }[view] || document.title;
   if (view === 'evidence') renderEvidence();
   if (view === 'table') openTable(); else if (table) table.hide();
   if (jar) jar.setPaused(view !== 'lab');
