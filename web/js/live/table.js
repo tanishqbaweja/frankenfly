@@ -119,7 +119,12 @@ export class OperatingTable {
     if (!ok) {
       $('assemble').disabled = true;
       $('gateNote').innerHTML = 'This needs <b>WebGPU</b> with room for a 100 MB buffer, which this browser or device does not '
-        + 'offer. Try a recent Chrome or Edge on a desktop or laptop. The <a href="#lab">Lab</a> replays still work here.';
+        + 'offer. The recording here shows what it does; to run it yourself, open this page in a recent Chrome or Edge on a '
+        + 'desktop or laptop. The <a href="#lab">Lab</a> replays work in this browser.';
+      const v = $('gateVideo');
+      v.closest('.gate-rec').classList.add('no-gpu');
+      v.preload = 'auto';
+      v.play().catch(() => { /* autoplay refused: the controls are there */ });
     }
   }
 
@@ -133,6 +138,7 @@ export class OperatingTable {
       if (this.jar) this.jar.setReveal(f);
     };
     try {
+      $('gateVideo').pause();
       // the live layout opens at once: the glass brain fills with its neurons as the wiring downloads (a reveal, not
       // activity), the controls wait dimmed, and the run starts when the brain is on the graphics card
       if (!this._built) this._build();
