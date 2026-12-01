@@ -18,10 +18,15 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/app.css">
-<!-- the brain jar's MaleCNS packs (Lab and Operating table) start downloading at once, not after the 3D code -->
-<link rel="preload" href="data/brain/somata.brp" as="fetch" crossorigin>
-<link rel="preload" href="data/brain/shells.brp" as="fetch" crossorigin>
-<link rel="preload" href="data/brain/readouts.brp" as="fetch" crossorigin>
+<script>
+  // The brain jar's MaleCNS packs (the Lab and the Operating table) start downloading at once, not after the 3D code.
+  // js/brp.js takes each early download once. A script rather than <link rel=preload>, which Safari fetched twice.
+  window.__early = {};
+  for (const n of ['somata', 'shells', 'readouts']) {
+    const u = 'data/brain/' + n + '.brp';
+    window.__early[u] = fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  }
+</script>
 <script type="importmap">
 { "imports": { "three": "./vendor/three-0.170.0/build/three.module.js", "three/addons/": "./vendor/three-0.170.0/examples/jsm/" } }
 </script>

@@ -2,9 +2,17 @@
 // code's wires plugged into it. Driven by the arena's sim clock: every flash is a spike in the run's own recording.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { loadBRP } from './brp.js';
+import { loadBRP, parseBRP } from './brp.js';
 import { activity, lowerBound, inWindows } from './clock.js';
 import { fetchJSON } from './data.js';
+
+// A pack the page head already started downloading (index.html), taken once; otherwise a normal load.
+async function pack(url) {
+  const early = globalThis.__early && globalThis.__early[url];
+  if (early) delete globalThis.__early[url];
+  const buf = early ? await early : null;
+  return buf ? parseBRP(buf, url) : loadBRP(url);
+}
 
 const COL = {
   map: '#93a2b5', go: '#7fd59b', stop: '#c49af2', jump: '#ef7462', tongue: '#f6c34e', danger: '#7bc7ec',
@@ -44,7 +52,7 @@ export class BrainJar {
 
   async init(onProgress) {
     const [som, shells, ro, groups] = await Promise.all([
-      loadBRP('data/brain/somata.brp'), loadBRP('data/brain/shells.brp'), loadBRP('data/brain/readouts.brp'),
+      pack('data/brain/somata.brp'), pack('data/brain/shells.brp'), pack('data/brain/readouts.brp'),
       fetchJSON('data/brain/groups.json')]);
     if (onProgress) onProgress(1);
     this.groups = groups.groups;

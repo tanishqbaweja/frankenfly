@@ -147,6 +147,7 @@ function setPlayerEnabled(on) { for (const id of ['playBtn', 'restartBtn', 'next
 
 function toast(msg, retry) {
   $('toastMsg').textContent = msg;
+  $('toastRetry').textContent = retry ? 'Retry' : 'OK';   // a notice has nothing to retry
   $('toast').hidden = false;
   $('toastRetry').onclick = () => { $('toast').hidden = true; retry && retry(); };
   setTimeout(() => { $('toast').hidden = true; }, 12000);
