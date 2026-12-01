@@ -1,0 +1,44 @@
+# Implementation plan: the Frankenfly Lab
+
+- [ ] 1. Data foundation
+  - [ ] 1.1 Write `engine/RESULTS.md`: the verified per-arm numbers for level runs 1 to 3, each with its source key. _Requirements: R6.1, R8.2_
+  - [ ] 1.2 Write `tools/export_data.py`, which builds `web/data/setups.json` and `runs/<id>/{rec,level,neuro}.json` for the 8 runs. _Requirements: R2.1, R3.1, R4.2, R5.1, R6.1_
+  - [ ] 1.3 Export the brain packs: somata, shells, decimated read-out meshes and cable anchors (`web/data/brain/`). _Requirements: R4.1_
+  - [ ] 1.4 Write `tools/validate_data.mjs`: schema, files, sorted spikes, and recomputed scoreboard equal to the stored one. _Requirements: R8.2_
+  - [ ]* 1.5 Property tests P2 (`spikesIn`), P4 (aggregate recomputation) and P6 (`formatKN`). _Requirements: R6.1, R8.2_
+
+- [ ] 2. Arena embed bridge
+  - [ ] 2.1 Write `web/arena/js/embed.js` and the minimal `Frankenfly:` hooks in `arena/js/main.js`: control API, `REPLAY.now`, ready and end messages. _Requirements: R3.2, R3.3_
+  - [ ] 2.2 Embed URL presets per run family (runs 1 to 3), with the engine overlays the app replaces turned off. _Requirements: R3.1, R3.4_
+  - [ ] 2.3 Check that every one of the 8 runs loads and plays in the iframe, with a screenshot each. _Requirements: R3.1_
+
+- [ ] 3. App shell and Lab layout
+  - [ ] 3.1 `index.html`, design tokens (dark lab theme, meaning colours), header and views, responsive grid. _Requirements: R1.1, R8.5_
+  - [ ] 3.2 `app.js` state and URL hash (`#lab/real/walk-cut/senses-plugged`) so that setups can be linked. _Requirements: R2.2_
+  - [ ] 3.3 Switchboard with knife-switch toggles, descriptions and Reanimate (with its effect and reduced-motion fallback). _Requirements: R1.2, R1.3, R2.1–R2.4, R8.3, R8.4_
+  - [ ] 3.4 Scoreboard with owner tags, k/n, notes and sources, and the changed-row flash. _Requirements: R6.1–R6.3_
+  - [ ] 3.5 Player controls: play and pause, restart, speed, next event, and keyboard shortcuts. _Requirements: R3.2, R8.3_
+
+- [ ] 4. Brain jar
+  - [ ] 4.1 Scene, camera and orbit, shells as glass, the somata point cloud with family colours. _Requirements: R4.1, R4.4, R4.5_
+  - [ ] 4.2 Read-out meshes with spike fronts and tints driven by the arena clock. _Requirements: R4.2_
+  - [ ] 4.3 Population and input lighting (danger cells, sugar cells, motion cells). _Requirements: R4.3_
+  - [ ] 4.4 Our code's cables: hazard shader, drive pulses, cut and plug animation. _Requirements: R2.5, R4.3_
+  - [ ]* 4.5 Property test P3 (activity kernel). _Requirements: R4.2_
+
+- [ ] 5. Timeline
+  - [ ] 5.1 Raster rows with owner chips, input bands and event markers. _Requirements: R5.1, R5.3_
+  - [ ] 5.2 Click and drag to seek; marker jumps. _Requirements: R5.2_
+  - [ ]* 5.3 Property test P1 (the timeline mapping round-trips). _Requirements: R5.2_
+
+- [ ] 6. Evidence and How-it-works views
+  - [ ] 6.1 Evidence: the four setups summary, the escape tests, the shortcut's false alarm, the scrambled control and its limits, the pre-registration. _Requirements: R7.1_
+  - [ ] 6.2 How it works: the pipeline diagram, the ownership table, the limits, credits and licences, prior work. _Requirements: R7.2_
+  - [ ] 6.3 Scramble explainer: a small graph rewired by the degree-preserving shuffle. _Requirements: R7.1_
+  - [ ]* 6.4 Property test P5 (the shuffle keeps degrees). _Requirements: R7.1_
+
+- [ ] 7. Quality gates and release
+  - [ ] 7.1 `tools/honesty_lint.mjs`, run over `web/` and the README. _Requirements: R8.1_
+  - [ ] 7.2 `tools/qa_screens.mjs`: Playwright screenshots of every view at 3 sizes, reviewed at full size. _Requirements: R8.5_
+  - [ ] 7.3 Performance pass: load budget, frame time, slow-GPU fallback, WebGL2 fallback. _Requirements: R1.1, R1.4_
+  - [ ] 7.4 README, CREDITS.md, LICENSE (MIT) and the Pages workflow; deploy and smoke-test the live URL. _Requirements: R1.1_

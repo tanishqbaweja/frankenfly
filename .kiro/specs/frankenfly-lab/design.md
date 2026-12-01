@@ -1,0 +1,131 @@
+# Design: the Frankenfly Lab
+
+## Overview
+The app is one static page (`web/index.html`) with three views: Lab, Evidence and How it works. The Lab holds:
+- the **arena**, an iframe running the prior-work replay engine;
+- the **brain jar**, its own three.js canvas;
+- a **timeline** (canvas 2D);
+- the **switchboard**;
+- the **scoreboard**.
+
+The arena owns the clock; every other view follows it.
+
+```
+setups.json ─► data.js ─► app state {brain, walk, senses, runId, playing, speed}
+                               │
+          ┌────────────────────┼───────────────────────────┐
+          ▼                    ▼                           ▼
+ switchboard.js         arena iframe (prior work)     scoreboard.js
+ (controls, copy)       + embed.js bridge             (k/n rows, owners,
+          │              REPLAY.control / REPLAY.now   sources)
+          │                    │ sim clock t
+          ▼                    ▼
+   cables.js ◄──── brainjar.js ◄── neuro.json (spikes, inputs, events)
+   (plug/cut)           timeline.js ◄─┘ (raster + markers, seeks the arena)
+```
+
+## Components
+
+### data.js
+`loadSetups()` reads `data/setups.json`. `runFor({brain, walk, senses})` returns one of the 8 run entries, or `null`
+(never fabricated). `loadNeuro(run)` reads `runs/<id>/neuro.json`.
+
+### Arena bridge (`web/arena/js/embed.js`, imported by `arena/js/main.js` when `?embed=1`)
+- **`REPLAY.control`:** `play()`, `pause()`, `toggle()`, `seekSim(t)`, `setSpeed(s)` and `restart()`.
+- **`REPLAY.now`:** `{t (sim s), u (video s), paused, speed, t0, t1}`, updated every frame.
+- **Messages:** it posts `{type: 'frankenfly:ready' | 'frankenfly:end'}` to the parent.
+- **Changes to the engine:** the main loop's `u` advance goes through `embed.js` (speed, pause, seek). The engine's own
+  overlays are turned off by URL parameters (`hud=0`, `inset=0`, `label=0`, `callouts=1` for the coin-moment labels)
+  so the app's UI is not duplicated.
+- **Seeking:** a sim time maps to video time through the engine's own warp (`videoOfSim`).
+
+### clock.js (pure)
+`followClock(get)` returns the latest arena `now` with a stale-guard. `simToTimeline(t, t0, t1, w)` maps sim time to
+pixels and `timelineToSim(x, ...)` maps back. These are pure and property-tested.
+
+### brainjar.js
+- **Scene:** a slow orbiting camera (OrbitControls, damping, auto-rotate off under reduced motion). The coordinate
+  system is EM µm, centred on the brain and scaled to 1 = 100 µm.
+- **Shells** (`shells.brp`): the brain, the optic lobes and the nerve cord, as fresnel glass with a back-face rim. The
+  nerve cord is shown dimmer.
+- **Somata** (`somata.brp`): all 166,700 neurons as instanced points.
+  - The base colour comes from the family (map grey-blue, inputs blue, go green, stop purple, jump red, tongue yellow).
+  - An `activity` attribute is updated from `neuro.json` each frame and draws a flash and halo.
+- **Read-out meshes** (`readouts.brp`): DNg100 L/R, the stop-signal candidates, GF, MN9.
+  - Each is quadric-decimated to about 12k faces, with per-vertex path distance from the soma.
+  - A spike sends a bright front from the soma outward (shader uniform per neuron: the last spike time) and leaves a
+    tint that decays.
+- **Cables** (`cables.js`): tubes along Catmull-Rom curves from the jar's rim to their targets.
+  - **Targets:** the danger cells (LC4/LPLC2, the optic-lobe/central-brain border), the mouthpart sugar cells (GNG)
+    and the leg motor neurons (nerve cord).
+  - **Look:** a hazard-stripe shader (amber/black).
+  - **Driving:** while our code drives, pulses run along the cable.
+  - **Cut:** the tube splits at a cut point; the outer piece retracts, and the stub dims to a dashed outline.
+- **Activity kernel:** `a(t) = Σ exp(-(t - t_k)/τ)` over spikes in `(t - 5τ, t]`, with τ = 60 ms for read-outs and
+  120 ms for populations. Population spikes (LPLC2/LC4 sums) are drawn on one seeded-random cell of the population;
+  which cell is illustrative, and the UI says so.
+
+### timeline.js
+- **Canvas 2D raster.** Each row has an owner chip (FLY or OUR CODE).
+- **Spikes** are ticks, binned when dense.
+- **Input windows** are hatched bands: danger drive above 0, sugar input on, sky drift.
+- **Markers:** coin touch, enemy contact (hit or cleared), jump start and flag. Clicking a marker seeks there.
+
+### switchboard.js
+- Three toggles, built as real `<button aria-pressed>` elements styled as knife switches:
+  - Brain: Real / Scrambled;
+  - WALK: Plugged / Cut;
+  - SENSES: Plugged / Cut.
+- Each shows a one-sentence description from `setups.json`.
+- **Reanimate** is the primary button. Its arc animation is skipped under reduced motion.
+
+### scoreboard.js
+Rows come from `setups.json` → `stats[setup][brain]`. Each row is `{key, label, owner, value: {k, n} | null, note,
+source}` and is rendered as two columns (real, scrambled). The changed row flashes when a wire flips.
+
+## Data models
+
+### setups.json
+```json
+{ "version": 1,
+  "brains": {"real": {...}, "scrambled": {...}},
+  "wires": {"walk": {"plugged": "...", "cut": "..."}, "senses": {...}},
+  "setups": [ {"id": "w1s1", "walk": "plugged", "senses": "plugged", "source": "level run 1",
+               "runs": {"real": {"id": "r1-real-99001", "seed": 99001, ...}, "scrambled": {...}},
+               "rows": [ {"key": "walk_started", "label": "...", "owner": "fly|ours",
+                          "real": {"k": 16, "n": 16} | null, "scrambled": ..., "note": "...", "src": "..."} ] } ] }
+```
+
+### runs/<id>/neuro.json
+```json
+{ "id": "...", "t0": 0, "t1": 13.8,
+  "channels": {"GF_L": [t...], "GF_R": [...], "MN9_L": [...], "DNg100_L": [...], ...},
+  "inputs": {"danger": [[a,b],...], "sugar_mouth": [...], "sugar_leg": [...], "sky": [...]},
+  "events": [{"t": 1.78, "type": "coin_touch", "id": "c1"}, ...],
+  "labels": {"Walking": "...", ...} }
+```
+
+## Error handling
+- **A missing or failed file:** a toast plus a retry button. The arena iframe reports errors through `REPLAY.error`.
+- **WebGL2 unavailable:** a static fallback (see R1.4).
+- **A slow GPU** (median frame time above 24 ms for 2 s): the arena reloads with `look=v1` (no post passes), and the brain
+  jar drops halos and lowers its pixel ratio.
+
+## Testing strategy
+`node --test` with fast-check covers the pure modules.
+
+### Correctness properties
+| | Property |
+|---|---|
+| P1 | `timelineToSim(simToTimeline(t))` gives back `t` to within 1e-9 for any t in [t0, t1] and any width above 0. The mapping is monotonic. |
+| P2 | For any sorted spike array and any a ≤ b, `spikesIn(a, b)` returns exactly the elements in [a, b). |
+| P3 | The activity kernel is at least 0, is at most the number of spikes in its window, and is never larger later in a gap with no spikes. |
+| P4 | For any per-run list of outcomes, the recomputed aggregate k/n equals the summed outcomes. On the real summaries it equals `setups.json`. |
+| P5 | The degree-preserving shuffle used in the scramble animation keeps every node's in-degree and out-degree for any graph and seed, and is deterministic per seed. |
+| P6 | `formatKN` never prints a percent sign and always prints "k/n" with k ≤ n. |
+
+### Other checks
+- `tools/validate_data.mjs` checks the schema, the existence of every run, that spike arrays are sorted and within
+  [t0, t1], and that the scoreboard numbers match the recomputation.
+- `tools/qa_screens.mjs` takes Playwright screenshots of every view at 1920×1080, 1366×768 and 390×844, so they can be
+  checked by eye before release.

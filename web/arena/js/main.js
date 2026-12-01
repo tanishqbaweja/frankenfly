@@ -57,8 +57,11 @@ import { PathCamera } from './pathcam.js';
 import { buildTour, tourUpdate } from './tour.js';
 // GR pass 2: GR-6, the forehead-pizza gag (an illustration)
 import { PizzaGag } from './gag.js';
+// Frankenfly: the embed bridge (play / pause / seek / rate from the Lab page)
+import { createEmbedClock } from './embed.js';
 
 const P = params();
+const EMBED = new URLSearchParams(location.search).get('embed') === '1';   // Frankenfly
 const HDR_URL = '../assets/polyhaven_kloofendal-48d-partly-cloudy-puresky/kloofendal_48d_partly_cloudy_puresky_1k.hdr';
 const BACKUP_FLY_URL = '../assets/polypizza_fly-kohyzazi/Fly_Kohyzazi.glb';
 const SKY = { top: '#4f9de3', mid: '#8fc8ef', horizon: '#dff0fb' };
@@ -1352,23 +1355,17 @@ async function main() {
   }
 
   if (!P.render) {
-    let u = 0, last = performance.now(), paused = false;            // u = video time since the clip start (s)
-    addEventListener('keydown', (ev) => {
-      if (ev.code === 'Space') paused = !paused;
-      if (ev.code === 'ArrowRight') u += 1 / 60;
-      if (ev.code === 'ArrowLeft') u = Math.max(0, u - 1 / 60);
-      if (ev.code === 'Home') u = 0;
-    });
+    // Frankenfly: the interactive loop runs on js/embed.js's clock (play / pause / seek / rate from the parent Lab page,
+    // window.REPLAY.now each frame); standalone it behaves as before (plays at once and loops)
+    const clock = createEmbedClock({ simOfVideo, videoOfSim, t0: tStart, t1: rec.t1, durVideo, embed: EMBED });
+    window.REPLAY.control = clock.control;
     const loop = (now) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      if (!paused) u += dt;
-      let t = simOfVideo(u);
-      if (t > rec.t1) { u = 0; t = simOfVideo(0); }
+      const { t, u } = clock.tick(now);
       draw(t, u, introState(u));
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
+    clock.ready({ t0: tStart, t1: rec.t1, durVideo });
   }
 }
 

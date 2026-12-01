@@ -1,0 +1,482 @@
+{
+ "version": 1,
+ "brains": {
+  "real": {
+   "name": "Real wiring",
+   "text": "The MaleCNS v1.0 wiring map: 166,700 neurons, every connection as mapped."
+  },
+  "scrambled": {
+   "name": "Scrambled wiring",
+   "text": "The same neurons, each with the same number of connections in and out, but every connection rewired to a random partner. A weak control: this brain goes nearly silent."
+  }
+ },
+ "wires": {
+  "walk": {
+   "name": "WALK",
+   "plugged": "Our walking program drives its legs the whole time. Its own walking neurons are recorded but not used.",
+   "cut": "Its own walking neurons (DNg100) decide when to walk or stand, read through our mapping every 10 ms. Our program still moves the legs."
+  },
+  "senses": {
+   "name": "SENSES",
+   "strands": [
+    "DANGER",
+    "SUGAR"
+   ],
+   "plugged": "Our code spots every enemy and switches on its danger cells for it, and any body part touching a coin switches on its mouthpart sugar cells.",
+   "cut": "No shortcut. Only our eye model reaches its danger cells, through its own wiring. Only its mouthparts or the tips of its legs on a coin switch on its sugar cells."
+  }
+ },
+ "setups": [
+  {
+   "id": "walk-plugged_senses-plugged",
+   "walk": "plugged",
+   "senses": "plugged",
+   "source": "Level run 1 (16 + 16 flies)",
+   "runs": {
+    "real": {
+     "id": "walk-plugged_senses-plugged_real",
+     "seed": 99001,
+     "t1": 14.3083,
+     "dir": "runs/walk-plugged_senses-plugged_real/",
+     "arena": "jumpcam=causal&pullfit=1&dodgepop=1&blockrow=auto&closetau=0&eatfrom=contact&tonguelook=v4&intro=0",
+     "source_file": "engine/runs/run1/rec_seed99001_real.json.gz"
+    },
+    "scrambled": {
+     "id": "walk-plugged_senses-plugged_scrambled",
+     "seed": 99101,
+     "t1": 8.45,
+     "dir": "runs/walk-plugged_senses-plugged_scrambled/",
+     "arena": "jumpcam=causal&pullfit=1&dodgepop=1&blockrow=auto&closetau=0&eatfrom=contact&tonguelook=v4&intro=0",
+     "source_file": "engine/runs/run1/rec_seed99101_scrambled.json.gz"
+    }
+   },
+   "rows": [
+    {
+     "key": "walk_started",
+     "label": "Started walking on its own",
+     "owner": "ours",
+     "real": null,
+     "scrambled": null,
+     "note": "WALK is plugged: our program walks it from the first step.",
+     "why_real": "our program",
+     "why_scrambled": "our program"
+    },
+    {
+     "key": "flag",
+     "label": "Reached the flagpole",
+     "owner": "ours",
+     "real": {
+      "k": 16,
+      "n": 16
+     },
+     "scrambled": {
+      "k": 16,
+      "n": 16
+     },
+     "note": "Our walking program carries both brains to the flag.",
+     "median_s": {
+      "real": 13.663,
+      "scrambled": 7.953
+     }
+    },
+    {
+     "key": "coin_stop",
+     "label": "Stopped at the coins",
+     "owner": "ours",
+     "real": null,
+     "scrambled": null,
+     "note": "WALK is plugged: our program keeps walking through the coins.",
+     "why_real": "our program",
+     "why_scrambled": "our program"
+    },
+    {
+     "key": "tongue",
+     "label": "Tongue neuron fired at the coins",
+     "owner": "fly",
+     "real": {
+      "k": 48,
+      "n": 48
+     },
+     "scrambled": {
+      "k": 0,
+      "n": 48
+     },
+     "note": "Its tongue motor neuron MN9 fired while our code had its sugar cells on. A touch by any body part counted (our rule): usually an antenna."
+    },
+    {
+     "key": "escape",
+     "label": "Escape neuron fired before contact",
+     "owner": "fly",
+     "real": {
+      "k": 48,
+      "n": 48
+     },
+     "scrambled": {
+      "k": 0,
+      "n": 48
+     },
+     "note": "Our code spotted each enemy and switched on its danger cells; its wiring carried that to the escape neuron (GF), and our jump followed its spike."
+    },
+    {
+     "key": "cleared",
+     "label": "Enemies cleared",
+     "owner": "both",
+     "real": {
+      "k": 47,
+      "n": 48
+     },
+     "scrambled": {
+      "k": 0,
+      "n": 48
+     },
+     "note": "Our jump, started by its escape-neuron spike, carried it over the enemy."
+    }
+   ]
+  },
+  {
+   "id": "walk-cut_senses-plugged",
+   "walk": "cut",
+   "senses": "plugged",
+   "source": "Level run 2, arm A (16 + 16 flies)",
+   "runs": {
+    "real": {
+     "id": "walk-cut_senses-plugged_real",
+     "seed": 88001,
+     "t1": 19.3583,
+     "dir": "runs/walk-cut_senses-plugged_real/",
+     "arena": "sky=auto&skyperiod=240&walkchip=auto&raster=auto&labelset=auto&earlyjumps=auto&pullstart=entry&causal=1&coinfit=1&tonguelook=v5&intro=0&rowjumpgap=1&rowjumppad=0.6&gfrepeat=line&coincode=free&popname=auto&walkclock=video&walkback=0.2",
+     "source_file": "engine/runs/run2/rec_seed88001_armA_real.json.gz"
+    },
+    "scrambled": {
+     "id": "walk-cut_senses-plugged_scrambled",
+     "seed": 88101,
+     "t1": 39.9958,
+     "dir": "runs/walk-cut_senses-plugged_scrambled/",
+     "arena": "sky=auto&skyperiod=240&walkchip=auto&raster=auto&labelset=auto&earlyjumps=auto&pullstart=entry&causal=1&coinfit=1&tonguelook=v5&intro=0&rowjumpgap=1&rowjumppad=0.6&gfrepeat=line&coincode=free&popname=auto&walkclock=video&walkback=0.2",
+     "source_file": "engine/runs/run2/rec_seed88101_armA_scrambled.json.gz"
+    }
+   },
+   "rows": [
+    {
+     "key": "walk_started",
+     "label": "Started walking on its own",
+     "owner": "fly",
+     "real": {
+      "k": 16,
+      "n": 16
+     },
+     "scrambled": {
+      "k": 0,
+      "n": 16
+     },
+     "note": "Its walking neuron DNg100 began firing after our moving sky stripes started; our mapping switched our walking program on 230 ms after the stripes began (median, real wiring)."
+    },
+    {
+     "key": "flag",
+     "label": "Reached the flagpole",
+     "owner": "both",
+     "real": {
+      "k": 16,
+      "n": 16
+     },
+     "scrambled": {
+      "k": 0,
+      "n": 16
+     },
+     "note": "Our program moves the legs, but only when its own walking neurons say walk.",
+     "median_s": {
+      "real": 18.837,
+      "scrambled": null
+     }
+    },
+    {
+     "key": "coin_stop",
+     "label": "Stopped at the coins",
+     "owner": "fly",
+     "real": {
+      "k": 48,
+      "n": 48
+     },
+     "scrambled": null,
+     "note": "Stood still within 1 s of the touch (stand bout of 200 ms or more), then walked on.",
+     "why_scrambled": "Never started walking, so it never reached a coin or an enemy."
+    },
+    {
+     "key": "tongue",
+     "label": "Tongue neuron fired at the coins",
+     "owner": "fly",
+     "real": {
+      "k": 48,
+      "n": 48
+     },
+     "scrambled": null,
+     "note": "Its tongue motor neuron MN9 fired while our code had its sugar cells on. A touch by any body part counted (our rule): usually an antenna.",
+     "why_scrambled": "Never started walking, so it never reached a coin or an enemy."
+    },
+    {
+     "key": "escape",
+     "label": "Escape neuron fired before contact",
+     "owner": "fly",
+     "real": {
+      "k": 48,
+      "n": 48
+     },
+     "scrambled": null,
+     "note": "Our code spotted each enemy and switched on its danger cells; its wiring carried that to the escape neuron (GF), and our jump followed its spike. One of these spikes came early, with no contact predicted within 400 ms: luck, not a warning.",
+     "why_scrambled": "Never started walking, so it never reached a coin or an enemy."
+    },
+    {
+     "key": "cleared",
+     "label": "Enemies cleared",
+     "owner": "both",
+     "real": {
+      "k": 48,
+      "n": 48
+     },
+     "scrambled": null,
+     "note": "Our jump, started by its escape-neuron spike, carried it over the enemy.",
+     "why_scrambled": "Never started walking, so it never reached a coin or an enemy."
+    }
+   ]
+  },
+  {
+   "id": "walk-plugged_senses-cut",
+   "walk": "plugged",
+   "senses": "cut",
+   "source": "Level run 3, arm F (16 + 16 flies)",
+   "runs": {
+    "real": {
+     "id": "walk-plugged_senses-cut_real",
+     "seed": 89201,
+     "t1": 8.45,
+     "dir": "runs/walk-plugged_senses-cut_real/",
+     "arena": "sky=auto&skyperiod=240&walkchip=auto&raster=auto&labelset=auto&earlyjumps=auto&pullstart=entry&causal=1&coinfit=1&tonguelook=v5&intro=0&rowjumpgap=1&rowjumppad=0.6&gfrepeat=line&coincode=free&popname=auto&walkclock=video&run3=auto",
+     "source_file": "engine/runs/run3/rec_seed89201_armF_real.json.gz"
+    },
+    "scrambled": {
+     "id": "walk-plugged_senses-cut_scrambled",
+     "seed": 89301,
+     "t1": 8.4625,
+     "dir": "runs/walk-plugged_senses-cut_scrambled/",
+     "arena": "sky=auto&skyperiod=240&walkchip=auto&raster=auto&labelset=auto&earlyjumps=auto&pullstart=entry&causal=1&coinfit=1&tonguelook=v5&intro=0&rowjumpgap=1&rowjumppad=0.6&gfrepeat=line&coincode=free&popname=auto&walkclock=video&run3=auto",
+     "source_file": "engine/runs/run3/rec_seed89301_armF_scrambled.json.gz"
+    }
+   },
+   "rows": [
+    {
+     "key": "walk_started",
+     "label": "Started walking on its own",
+     "owner": "ours",
+     "real": null,
+     "scrambled": null,
+     "note": "WALK is plugged: our program walks it from the first step.",
+     "why_real": "our program",
+     "why_scrambled": "our program"
+    },
+    {
+     "key": "flag",
+     "label": "Reached the flagpole",
+     "owner": "ours",
+     "real": {
+      "k": 16,
+      "n": 16
+     },
+     "scrambled": {
+      "k": 16,
+      "n": 16
+     },
+     "note": "Our walking program carries both brains to the flag.",
+     "median_s": {
+      "real": 8.801,
+      "scrambled": 7.971
+     }
+    },
+    {
+     "key": "coin_stop",
+     "label": "Stopped at the coins",
+     "owner": "ours",
+     "real": null,
+     "scrambled": null,
+     "note": "WALK is plugged: our program keeps walking through the coins.",
+     "why_real": "our program",
+     "why_scrambled": "our program"
+    },
+    {
+     "key": "tongue",
+     "label": "Tongue neuron fired at the coins",
+     "owner": "fly",
+     "real": {
+      "k": 45,
+      "n": 46
+     },
+     "scrambled": {
+      "k": 0,
+      "n": 46
+     },
+     "note": "Counted at coins its mouthparts reached; only mouthparts and leg tips switch sugar cells on."
+    },
+    {
+     "key": "escape",
+     "label": "Escape neuron fired in time to warn it",
+     "owner": "fly",
+     "real": {
+      "k": 0,
+      "n": 48
+     },
+     "scrambled": {
+      "k": 0,
+      "n": 48
+     },
+     "note": "No shortcut: only our eye model fed its danger cells. Counted inside the pre-registered warning window."
+    },
+    {
+     "key": "cleared",
+     "label": "Enemies cleared after a warning",
+     "owner": "both",
+     "real": {
+      "k": 0,
+      "n": 48
+     },
+     "scrambled": {
+      "k": 0,
+      "n": 48
+     },
+     "note": "Cleared after an in-time escape-neuron spike."
+    },
+    {
+     "key": "luck",
+     "label": "Enemies that missed it by luck",
+     "owner": "luck",
+     "real": {
+      "k": 5,
+      "n": 48
+     },
+     "scrambled": {
+      "k": 0,
+      "n": 48
+     },
+     "note": "A background escape-neuron spike came early, while the enemy was still small, and our jump happened to take it out of the way. Not a dodge."
+    }
+   ]
+  },
+  {
+   "id": "walk-cut_senses-cut",
+   "walk": "cut",
+   "senses": "cut",
+   "source": "Level run 3, arm E (16 + 16 flies)",
+   "runs": {
+    "real": {
+     "id": "walk-cut_senses-cut_real",
+     "seed": 89001,
+     "t1": 12.0458,
+     "dir": "runs/walk-cut_senses-cut_real/",
+     "arena": "sky=auto&skyperiod=240&walkchip=auto&raster=auto&labelset=auto&earlyjumps=auto&pullstart=entry&causal=1&coinfit=1&tonguelook=v5&intro=0&rowjumpgap=1&rowjumppad=0.6&gfrepeat=line&coincode=free&popname=auto&walkclock=video&run3=auto",
+     "source_file": "engine/runs/run3/rec_seed89001_armE_real.json.gz"
+    },
+    "scrambled": {
+     "id": "walk-cut_senses-cut_scrambled",
+     "seed": 89101,
+     "t1": 39.9958,
+     "dir": "runs/walk-cut_senses-cut_scrambled/",
+     "arena": "sky=auto&skyperiod=240&walkchip=auto&raster=auto&labelset=auto&earlyjumps=auto&pullstart=entry&causal=1&coinfit=1&tonguelook=v5&intro=0&rowjumpgap=1&rowjumppad=0.6&gfrepeat=line&coincode=free&popname=auto&walkclock=video&run3=auto",
+     "source_file": "engine/runs/run3/rec_seed89101_armE_scrambled.json.gz"
+    }
+   },
+   "rows": [
+    {
+     "key": "walk_started",
+     "label": "Started walking on its own",
+     "owner": "fly",
+     "real": {
+      "k": 16,
+      "n": 16
+     },
+     "scrambled": {
+      "k": 0,
+      "n": 16
+     },
+     "note": "Its walking neuron DNg100 began firing after our moving sky stripes started; our mapping switched our walking program on 265 ms after the stripes began (median, real wiring)."
+    },
+    {
+     "key": "flag",
+     "label": "Reached the flagpole",
+     "owner": "both",
+     "real": {
+      "k": 16,
+      "n": 16
+     },
+     "scrambled": {
+      "k": 0,
+      "n": 16
+     },
+     "note": "Our program moves the legs, but only when its own walking neurons say walk.",
+     "median_s": {
+      "real": 12.137,
+      "scrambled": null
+     }
+    },
+    {
+     "key": "coin_stop",
+     "label": "Stopped at the coins",
+     "owner": "fly",
+     "real": {
+      "k": 43,
+      "n": 48
+     },
+     "scrambled": null,
+     "note": "Stood still within 1 s of the touch (stand bout of 200 ms or more), then walked on. Where its mouthparts reached the coin it stopped at 42/42; where only its feet did, far less often.",
+     "why_scrambled": "Never started walking, so it never reached a coin or an enemy."
+    },
+    {
+     "key": "tongue",
+     "label": "Tongue neuron fired at the coins",
+     "owner": "fly",
+     "real": {
+      "k": 40,
+      "n": 42
+     },
+     "scrambled": null,
+     "note": "Counted at coins its mouthparts reached; only mouthparts and leg tips switch sugar cells on.",
+     "why_scrambled": "Never started walking, so it never reached a coin or an enemy."
+    },
+    {
+     "key": "escape",
+     "label": "Escape neuron fired in time to warn it",
+     "owner": "fly",
+     "real": {
+      "k": 1,
+      "n": 47
+     },
+     "scrambled": null,
+     "note": "No shortcut: only our eye model fed its danger cells. Counted inside the pre-registered warning window. One in-time spike is about what its background firing gives by chance.",
+     "why_scrambled": "Never started walking, so it never reached a coin or an enemy."
+    },
+    {
+     "key": "cleared",
+     "label": "Enemies cleared after a warning",
+     "owner": "both",
+     "real": {
+      "k": 1,
+      "n": 47
+     },
+     "scrambled": null,
+     "note": "Cleared after an in-time escape-neuron spike.",
+     "why_scrambled": "Never started walking, so it never reached a coin or an enemy."
+    },
+    {
+     "key": "luck",
+     "label": "Enemies that missed it by luck",
+     "owner": "luck",
+     "real": {
+      "k": 2,
+      "n": 47
+     },
+     "scrambled": null,
+     "note": "A background escape-neuron spike came early, while the enemy was still small, and our jump happened to take it out of the way. Not a dodge.",
+     "why_scrambled": "Never started walking, so it never reached a coin or an enemy."
+    }
+   ]
+  }
+ ],
+ "credit": "MaleCNS v1.0, Berg et al., Cell 2026 (CC BY 4.0)"
+}
