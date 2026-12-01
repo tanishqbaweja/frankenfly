@@ -420,6 +420,12 @@
     network that change spreads. An earlier build of this same kernel did exactly that after 151 ms, with spike totals
     still within 0.4%. Rerun the check with <code>tools/validate_live_ref.py</code> and
     <code>tools/validate_live.mjs</code>.</div>
+
+  <h2>Check it yourself</h2>
+  <p>Every number on this page is recomputed by the checks in the repository. <code>npm run check</code> runs the
+    honesty lint, the data validation (it recomputes all 52 scoreboard numbers from the per-fly records), a syntax check
+    and the property tests. <code>npm run judge</code> walks the whole app on the live site, and <code>npm run perf</code>
+    times it on a throttled connection. See the <a data-repo="README.md#checks" href="#">list of checks</a>.</p>
 </section>
 
 <!-- ============================== HOW IT WORKS ============================== -->
