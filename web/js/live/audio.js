@@ -25,7 +25,11 @@ export class SpikeAudio {
       this.hp.frequency.value = 700;
       this.gain = this.ctx.createGain();
       this.gain.gain.value = 0.3;
-      this.hp.connect(this.gain).connect(this.ctx.destination);
+      // a busy lane (the bitter runaway, a big "Your pick" type) stacks hundreds of clicks: limit, never clip
+      this.limit = this.ctx.createDynamicsCompressor();
+      this.limit.threshold.value = -14; this.limit.knee.value = 6; this.limit.ratio.value = 12;
+      this.limit.attack.value = 0.002; this.limit.release.value = 0.12;
+      this.hp.connect(this.gain).connect(this.limit).connect(this.ctx.destination);
     }
     await this.ctx.resume();
     this.on = true;
