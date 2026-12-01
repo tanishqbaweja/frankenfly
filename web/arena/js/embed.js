@@ -3,6 +3,8 @@
 // through window.REPLAY.control and reads window.REPLAY.now. Same-origin iframe, so no postMessage is needed for
 // control; the bridge still posts 'frankenfly:ready' / 'frankenfly:end' so the parent can await them.
 
+import { TXT } from './game.js';
+
 // Embedded: a dark page background, and the canvas always fills the frame (a few px of layout change after load
 // would otherwise show a strip of page background; big changes make the parent reload the run).
 if (new URLSearchParams(location.search).get('embed') === '1') {
@@ -10,6 +12,16 @@ if (new URLSearchParams(location.search).get('embed') === '1') {
   st.id = 'frankenfly-embed-style';
   st.textContent = 'html,body{background:#0a1016;overflow:hidden}canvas#gl{width:100%!important;height:100%!important}';
   document.head.appendChild(st);
+
+  // The Lab replays only arm A of level run 2 (16 real + 16 scrambled flies; arm B is not in this repo). The engine's
+  // run-2 lines pooled arms A and B (32 runs, 96 coins, all of them), so arm A's counts are 16 of 16, 48 of 48 and
+  // 0 of 16: the same numbers the scoreboard shows. Arm A's median walk start was 230 ms after the stripes began
+  // (engine/RESULTS.md), closer to a quarter of a second than to the pooled line's fifth.
+  TXT.r2WalkStart = 'About a quarter of a second after the stripes start moving, its forward-walking neuron, DNg100, '
+    + 'switches on, and our code moves the legs: 16 of 16 flies.';
+  TXT.r2Restart = 'Our sugar input ends. Its walking neuron comes back on with no new moving stripes, and it walks on: '
+    + '48 of 48 coins.';
+  TXT.r2ScrSame = 'Same moving stripes: its walking neurons never fired. It never took a step: 0 of 16 flies, 40 seconds each.';
 }
 
 export function createEmbedClock({ simOfVideo, videoOfSim, t0, t1, durVideo, embed }) {

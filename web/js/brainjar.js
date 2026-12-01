@@ -471,13 +471,15 @@ export class BrainJar {
 
   _placeTags() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const top = this.canvas.parentElement.offsetTop;   // the stage sits below the header and the (wrapping) legend
     const v = new THREE.Vector3();
     const put = (el, p, opacity) => {
       v.copy(p).project(this.camera);
-      let x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h + 34;
+      let x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h + top;
       const half = (el.offsetWidth || 120) / 2 + 8;
       x = Math.max(half, Math.min(w - half, x));      // keep the tag inside the panel
-      y = Math.max(52, Math.min(h + 20, y));
+      // tags hang above their anchor (translate -100%), so keep the whole tag inside the stage, clear of the legend
+      y = Math.max(top + (el.offsetHeight || 18) + 6, Math.min(top + h - 6, y));
       el.style.left = `${x}px`; el.style.top = `${y}px`;
       el.style.opacity = v.z < 1 && opacity > 0.02 ? opacity : 0;
     };
