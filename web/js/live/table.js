@@ -105,7 +105,14 @@ export class OperatingTable {
   }
 
   async _gate() {
+    // a click on Assemble before the description below has loaded waits for it (it used to fail at once)
+    let ready;
+    this._gateDone = new Promise((r) => { ready = r; });
     $('assemble').addEventListener('click', () => this.assemble());
+    try { await this._gateChecks(); } finally { ready(); }
+  }
+
+  async _gateChecks() {
     try {
       this.meta = await (await fetch('data/live/live.json')).json();
     } catch (e) {
@@ -137,6 +144,8 @@ export class OperatingTable {
   async assemble() {
     if (this.started) return;
     this.started = true;
+    await this._gateDone;
+    if ($('assemble').disabled || !this.meta) { this.started = false; return; }   // no WebGPU here: the gate says so
     const msg = (m, f) => {
       $('tveilMsg').textContent = m;
       $('tveilBar').style.width = `${Math.round(f * 100)}%`;
