@@ -119,7 +119,7 @@ export class OperatingTable {
     if (!ok) {
       $('assemble').disabled = true;
       $('gateNote').innerHTML = 'This needs <b>WebGPU</b> with room for a 100 MB buffer, which this browser or device does not '
-        + 'offer. The recording here shows what it does; to run it yourself, open this page in a recent Chrome or Edge on a '
+        + 'offer. The recording here shows what it does; to run it yourself, open this page in a recent Chrome, Edge or Firefox on a '
         + 'desktop or laptop. The <a href="#lab">Lab</a> replays work in this browser.';
       $('assemble').lastChild.textContent = 'Needs WebGPU';
       const v = $('gateVideo');
@@ -189,7 +189,7 @@ export class OperatingTable {
       $('tableLive').hidden = true;
       $('tableGate').hidden = false;
       $('gateNote').textContent = `Could not assemble the brain: ${e.message}. Reload to try again. The recording here shows `
-        + 'what it does, and a recent Chrome or Edge on a desktop or laptop runs it live.';
+        + 'what it does, and a recent Chrome, Edge or Firefox on a desktop or laptop runs it live.';
       const v = $('gateVideo');
       v.closest('.gate-rec').classList.add('no-gpu');
       v.play().catch(() => { /* autoplay refused: the controls are there */ });

@@ -18,7 +18,7 @@ https://tanishqbaweja.github.io/frankenfly/#tour · Kiroween 2026, Frankenstein 
    recorded fly starts walking on its own walking neurons. 16/16 flies do; with a scrambled brain, 0/16.
 2. **[The whole brain, live](https://tanishqbaweja.github.io/frankenfly/#table/stripes):** press *Assemble the brain*
    (about 40 MB, once), and the same moving stripes switch on its walking neurons on your graphics card. This needs
-   WebGPU (Chrome or Edge); other browsers get a 23-second recording.
+   WebGPU (we run it in Chrome and Firefox); without it you get a 23-second recording.
 3. **[Find the backup route](https://tanishqbaweja.github.io/frankenfly/#table/screen-escape):** the page silences 40
    cell types one at a time, and finds the relay that still drives the escape neuron when its direct line is cut.
 
@@ -146,7 +146,8 @@ node tools/serve.mjs          # then open http://localhost:8765/
 
 There is no build step and no install, and it needs no server code. Any static server pointed at `web/` works.
 - The 3D views need WebGL2.
-- The Operating table needs WebGPU: a recent Chrome or Edge on a desktop or laptop.
+- The Operating table needs WebGPU: a recent Chrome, Edge or Firefox on a desktop or laptop. Tested in Chrome and in
+  Firefox 161 on Windows (Intel Iris Xe); not yet tested in Safari.
 
 ## Checks
 
