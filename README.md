@@ -12,6 +12,18 @@ https://tanishqbaweja.github.io/frankenfly/#tour · Kiroween 2026, Frankenstein 
 |---|---|
 | ![The Lab: a recorded run, the brain jar, the spike timeline and the switchboard](docs/lab.jpg) | ![The Operating table: moving stripes switch on the walking neurons, live](docs/table.jpg) |
 
+### Three minutes, three links
+
+1. **[Cut our walking trigger](https://tanishqbaweja.github.io/frankenfly/#lab/brain-real/walk-cut/senses-plugged/go):** a
+   recorded fly starts walking on its own walking neurons. 16/16 flies do; with a scrambled brain, 0/16.
+2. **[The whole brain, live](https://tanishqbaweja.github.io/frankenfly/#table/stripes):** press *Assemble the brain*
+   (about 50 MB, once), and the same moving stripes switch on its walking neurons on your graphics card. This needs
+   WebGPU (Chrome or Edge); other browsers get a 23-second recording.
+3. **[Find the backup route](https://tanishqbaweja.github.io/frankenfly/#table/screen-escape):** the page silences 40
+   cell types one at a time, and finds the relay that still drives the escape neuron when its direct line is cut.
+
+Or take the [five-minute tour](https://tanishqbaweja.github.io/frankenfly/#tour).
+
 ## The chimera
 
 | Part | What it is |
