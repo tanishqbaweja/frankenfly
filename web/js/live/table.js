@@ -121,6 +121,7 @@ export class OperatingTable {
       $('gateNote').innerHTML = 'This needs <b>WebGPU</b> with room for a 100 MB buffer, which this browser or device does not '
         + 'offer. The recording here shows what it does; to run it yourself, open this page in a recent Chrome or Edge on a '
         + 'desktop or laptop. The <a href="#lab">Lab</a> replays work in this browser.';
+      $('assemble').lastChild.textContent = 'Needs WebGPU';
       const v = $('gateVideo');
       v.closest('.gate-rec').classList.add('no-gpu');
       v.preload = 'auto';
