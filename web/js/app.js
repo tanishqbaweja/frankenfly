@@ -14,7 +14,7 @@ const state = { brain: 'real', walk: 'plugged', senses: 'plugged', started: fals
 let setups = null, arena = null, jar = null, timeline = null, current = null, neuro = null, prevSetup = null;
 
 // ---------- views ----------
-const VIEWS = ['lab', 'table', 'evidence', 'how'];
+const VIEWS = ['lab', 'table', 'tour', 'evidence', 'how'];
 let table = null;
 function currentView() {
   const v = (location.hash.replace('#', '').split('/')[0]) || 'lab';
@@ -39,15 +39,27 @@ function showView() {
   window.scrollTo(0, 0);
 }
 
+/** Reads #lab/brain-x/walk-y/senses-z into the state; returns true when the link ends in /go (reanimate at once). */
 function readHash() {
   const parts = location.hash.replace('#', '').split('/');
-  if (parts[0] !== 'lab') return;
+  if (parts[0] !== 'lab') return false;
   for (const p of parts.slice(1)) {
     const [k, v] = p.split('-');
     if (k === 'brain' && ['real', 'scrambled'].includes(v)) state.brain = v;
     if (k === 'walk' && ['plugged', 'cut'].includes(v)) state.walk = v;
     if (k === 'senses' && ['plugged', 'cut'].includes(v)) state.senses = v;
   }
+  return parts[parts.length - 1] === 'go';
+}
+
+/** A link into the Lab (from the tour, or typed): show its setup, and reanimate when it ends in /go. */
+function applyLabLink(go) {
+  if (!setups || currentView() !== 'lab') return;
+  renderSwitchboard();
+  const sel = selection();
+  renderScoreboard($('scoreboard'), sel.setup);
+  prevSetup = sel.setup;
+  if (go) { writeHash(); reanimate(); }
 }
 
 function writeHash() {
@@ -242,8 +254,8 @@ function labelFor(k) {
 // ---------- boot ----------
 async function boot() {
   document.querySelectorAll('[data-repo]').forEach((a) => { a.href = a.dataset.repo ? `${REPO_URL}/blob/main/${a.dataset.repo}` : REPO_URL; a.target = '_blank'; a.rel = 'noopener'; });
-  readHash();
-  window.addEventListener('hashchange', () => { readHash(); showView(); });
+  const goAtBoot = readHash();
+  window.addEventListener('hashchange', () => { const go = readHash(); showView(); applyLabLink(go); });
   try {
     setups = await loadSetups();
   } catch (e) {
@@ -262,6 +274,7 @@ async function boot() {
   $('reanimateIntro').addEventListener('click', reanimate);
   showView();
   requestAnimationFrame(tick);
+  if (goAtBoot) applyLabLink(true);
   // the brain jar loads in parallel; the Lab works without it if WebGL2 is missing
   const canvas = $('jar');
   if (!HAS_GL2) {

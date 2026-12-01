@@ -68,8 +68,29 @@ export class OperatingTable {
   async show() {
     this.visible = true;
     if (this.jar) this.jar.setPaused(false);
-    if (!this._gated) { this._gated = true; await this._gate(); }
+    if (!this._gated) { this._gated = true; await this._gate(); } else this._gateLinkNote();
     if (this.brain && this._resume) this.setRunning(true);
+    this._followHash();
+  }
+
+  /** A link into the table (#table/<experiment>, #table/screen-<id>) after the brain is assembled: run it, once. */
+  _followHash() {
+    if (!this.brain || this._screening || $('tableLive').classList.contains('assembling')) return;
+    const want = location.hash.split('/')[1] || '';
+    if (!want || want === this._lastLink) return;
+    this._lastLink = want;
+    if (EXPERIMENTS.some((e) => e.id === want)) this.runExperiment(want);
+    else if (want.startsWith('screen-') && this.types) this.runScreen(want.slice(7));
+  }
+
+  /** Before assembly: say which experiment or screen the link will set up. */
+  _gateLinkNote() {
+    if (this.brain || !this.meta || $('assemble').disabled) return;
+    const want = location.hash.split('/')[1] || '';
+    const xi = EXPERIMENTS.findIndex((e) => e.id === want);
+    const sc = SCREENS.find((s) => `screen-${s.id}` === want);
+    $('gateNote').textContent = xi >= 0 ? `This link sets up experiment ${xi + 1}, "${EXPERIMENTS[xi].title}", as soon as the brain is assembled.`
+      : sc ? `This link runs the screen "${sc.title}" as soon as the brain is assembled.` : '';
   }
 
   hide() {
@@ -94,9 +115,7 @@ export class OperatingTable {
         ok = !!a && a.limits.maxStorageBufferBindingSize >= this.meta.nnz * 4 && a.limits.maxBufferSize >= this.meta.nnz * 4;
       } catch (e) { ok = false; }
     }
-    const want = location.hash.split('/')[1];
-    const xi = EXPERIMENTS.findIndex((e) => e.id === want);
-    if (xi >= 0 && ok) $('gateNote').textContent = `This link sets up experiment ${xi + 1}, "${EXPERIMENTS[xi].title}", as soon as the brain is assembled.`;
+    if (ok) this._gateLinkNote();
     if (!ok) {
       $('assemble').disabled = true;
       $('gateNote').innerHTML = 'This needs <b>WebGPU</b> with room for a 100 MB buffer, which this browser or device does not '
@@ -267,6 +286,7 @@ export class OperatingTable {
     document.querySelectorAll('#scrPick .scr-card').forEach((b) => { b.classList.toggle('active', b.dataset.id === id); b.disabled = true; });
     $('scrStatus').hidden = false; $('scrNote').hidden = false; $('scrOut').innerHTML = ''; $('scrStop').hidden = false;
     if (location.hash.startsWith('#table')) history.replaceState(null, '', `#table/screen-${id}`);
+    this._lastLink = `screen-${id}`;
     const cands = candidates(this.brain, this.types.code, this.types.names, s.target.flatMap((k) => this.meta.readouts[k].idx), s.top);
     const rows = [];
     let base = null;
@@ -521,6 +541,7 @@ export class OperatingTable {
     this.exp = id;
     document.querySelectorAll('#expGrid .exp').forEach((el) => el.classList.toggle('active', el.dataset.id === id));
     // a set-up experiment gets its own link (#table/<id>), so a teacher can send a class straight to it
+    this._lastLink = id || '';
     const want = id ? `#table/${id}` : '#table';
     if (location.hash.startsWith('#table') && location.hash !== want) history.replaceState(null, '', want);
   }
