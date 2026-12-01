@@ -232,6 +232,11 @@ export class OperatingTable {
     $('rescramble').addEventListener('click', () => this.setScramble(true, true));
     $('tPlay').addEventListener('click', () => this.setRunning(!this.running));
     $('tReset').addEventListener('click', () => this.resetBrain());
+    $('tShare').addEventListener('click', async () => {
+      const url = location.href;
+      try { await navigator.clipboard.writeText(url); $('tstatus').textContent = `Link copied: ${url}`; }
+      catch (e) { $('tstatus').textContent = `Copy this link: ${url}`; }
+    });
     document.querySelectorAll('#speedSeg button').forEach((b) => b.addEventListener('click', () => {
       this.speed = +b.dataset.speed;
       document.querySelectorAll('#speedSeg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -248,7 +253,7 @@ export class OperatingTable {
       { key: 'GF_R', label: 'Escape neuron, right', sub: 'giant fibre DNp01', colour: '#ff9d8a', idx: g('GF_R') },
       { key: 'DNg100', label: 'Walking neurons', sub: 'DNg100, both sides', colour: '#7fd59b', idx: g('DNg100_L', 'DNg100_R') },
       { key: 'STOP', label: 'Stop candidates', sub: 'Foxglove + Bluebell, right', colour: '#c49af2', idx: g('Foxglove_R', 'Bluebell_R') },
-      { key: 'custom', label: 'Your pick', sub: 'any cell type', colour: '#5fe3c6', idx: [], empty: 'choose a cell type under "Any cell type", Watch' },
+      { key: 'custom', label: 'Your pick', sub: 'any cell type', colour: '#5fe3c6', idx: [], empty: 'pick one under "Any cell type"' },
     ]);
     $('expGrid').innerHTML = EXPERIMENTS.map((x, i) => `<article class="exp" data-id="${x.id}">
       <header><span class="n">${i + 1}</span><h3>${x.title}</h3></header>

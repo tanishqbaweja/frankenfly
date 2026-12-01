@@ -73,6 +73,18 @@ function renderSwitchboard() {
   $('desc-brain').textContent = setups.brains[state.brain].text;
   $('desc-walk').textContent = setups.wires.walk[state.walk];
   $('desc-senses').textContent = setups.wires.senses[state.senses];
+  renderToLive();
+}
+
+/** The scoreboard's way into the live brain: the Operating table experiment closest to this setup. */
+function renderToLive() {
+  const [href, text] = state.walk === 'cut'
+    ? (state.senses === 'cut' ? ['#table/both', 'Do it live: the stripes start its walking neurons, sugar holds them off']
+      : ['#table/stripes', 'Do it live: the moving stripes switch on its walking neurons'])
+    : (state.senses === 'cut' ? ['#table/screen-escape', 'Do it live: snip the direct line and find the backup route']
+      : ['#table/loom', 'Do it live: looming on the left fires its escape neurons']);
+  $('toLive').href = href;
+  $('toLiveText').textContent = text;
 }
 
 function selection() { return runFor(setups, state); }
