@@ -347,7 +347,7 @@ footer.foot a { color: var(--text-2); }
 .gate-note a { color: var(--fly); }
 
 .tlive { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); grid-template-areas: 'tjar controls' 'scope controls' 'exps exps'; }
-.tjar-wrap { grid-area: tjar; display: flex; flex-direction: column; overflow: hidden; height: min(62vh, 640px); min-height: 440px; }
+.tjar-wrap { grid-area: tjar; display: flex; flex-direction: column; overflow: hidden; min-height: max(440px, min(62vh, 640px)); }
 .tcontrols { grid-area: controls; display: flex; flex-direction: column; padding-bottom: 12px; }
 .tscope { grid-area: scope; display: flex; flex-direction: column; }
 .scope-stage { min-height: 236px; }
