@@ -6,7 +6,7 @@ import { renderScoreboard, changedKeys } from './scoreboard.js';
 import { bolts } from './fx.js';
 import { formatKN, escapeHTML, ownerChip } from './format.js';
 
-const REPO_URL = 'https://github.com/Trebell16/frankenfly';
+const REPO_URL = 'https://github.com/tanishqbaweja/frankenfly';
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (id) => document.getElementById(id);
 

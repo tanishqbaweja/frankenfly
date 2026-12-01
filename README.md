@@ -3,7 +3,7 @@
 **A real fruit fly's brain wiring, stitched into a simulated body and a platformer level. Cut the wires our code plugs
 into it and see what is really alive.**
 
-**Live app:** {{LIVE_URL}} · **Demo video:** {{VIDEO_URL}} · Kiroween 2026, Frankenstein category
+**Live app:** https://tanishqbaweja.github.io/frankenfly/ · Kiroween 2026, Frankenstein category
 
 ![The Frankenfly Lab: the recorded run, the brain jar with our code's wires, the spike timeline and the switchboard](docs/lab.jpg)
 
