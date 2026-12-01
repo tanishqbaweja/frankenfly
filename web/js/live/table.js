@@ -555,7 +555,9 @@ export class OperatingTable {
       $('tstatus').textContent = '';
     };
     if (scr || this.brain.scrambleSeed !== null) { $('tstatus').textContent = scr ? 'Rewiring 25,582,837 connections…' : 'Restoring the real wiring…'; setTimeout(fresh, 30); } else fresh();
-    if (window.innerWidth < 1100) $('tjarWrap').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
+    // the cards sit below the jar: bring the jar and its read-outs back into view whenever the jar's top is off screen
+    const jt = $('tjarWrap').getBoundingClientRect().top;
+    if (jt < 0 || jt > innerHeight * 0.6) $('tjarWrap').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
   }
 
   _activeExp(id) {
