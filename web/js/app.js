@@ -34,6 +34,7 @@ function showView() {
   document.title = { lab: 'Frankenfly: reanimate a real fly brain', table: 'Operating table: the whole fly brain, live · Frankenfly',
     tour: 'A five-minute tour · Frankenfly', evidence: 'Evidence · Frankenfly', how: 'How it works · Frankenfly' }[view] || document.title;
   if (view === 'evidence') renderEvidence();
+  if (view === 'lab' && setups) initLabJar();   // first time on the Lab (after arriving elsewhere): build its jar now
   if (view === 'table') openTable(); else if (table) table.hide();
   if (jar) jar.setPaused(view !== 'lab');
   if (view !== 'lab' && arena) arena.pause();
@@ -343,15 +344,22 @@ async function boot() {
   showView();
   requestAnimationFrame(tick);
   if (goAtBoot) applyLabLink(true);
-  // the brain jar loads in parallel; the Lab works without it if WebGL2 is missing
-  const canvas = $('jar');
+  // the Lab's brain jar loads when the Lab is first on screen: a visitor who arrives on the Operating table should not
+  // download and build it while the table assembles (the table's own jar then takes the early downloads)
+  if (currentView() === 'lab') initLabJar();
+}
+
+let jarStarted = false;
+async function initLabJar() {
+  if (jarStarted) return;
+  jarStarted = true;
   if (!HAS_GL2) {
     $('jarSub').textContent = 'needs WebGL2, which this browser does not offer';
     return;
   }
   try {
     const { BrainJar } = await import('./brainjar.js');
-    jar = new BrainJar(canvas, $('jarTags'), { reducedMotion: reduced });
+    jar = new BrainJar($('jar'), $('jarTags'), { reducedMotion: reduced });
     await jar.init();
     jar.setWires(state, neuro);
     if (neuro) jar.setRun(neuro);
