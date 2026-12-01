@@ -3,6 +3,15 @@
 // through window.REPLAY.control and reads window.REPLAY.now. Same-origin iframe, so no postMessage is needed for
 // control; the bridge still posts 'frankenfly:ready' / 'frankenfly:end' so the parent can await them.
 
+// Embedded: a dark page background, and the canvas always fills the frame (a few px of layout change after load
+// would otherwise show a strip of page background; big changes make the parent reload the run).
+if (new URLSearchParams(location.search).get('embed') === '1') {
+  const st = document.createElement('style');
+  st.id = 'frankenfly-embed-style';
+  st.textContent = 'html,body{background:#0a1016;overflow:hidden}canvas#gl{width:100%!important;height:100%!important}';
+  document.head.appendChild(st);
+}
+
 export function createEmbedClock({ simOfVideo, videoOfSim, t0, t1, durVideo, embed }) {
   let u = 0;                 // video seconds since the clip start (the engine's own warp maps u to sim time)
   let paused = embed;        // embedded: wait for the parent's play(); standalone: play at once (old behaviour)

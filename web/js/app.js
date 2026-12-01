@@ -1,0 +1,214 @@
+// Frankenfly: app state, views and the Lab's wiring (switchboard -> arena + brain jar + timeline + scoreboard).
+import { loadSetups, runFor, loadNeuro, fetchJSON } from './data.js';
+import { Arena } from './arena.js';
+import { Timeline } from './timeline.js';
+import { renderScoreboard, changedKeys } from './scoreboard.js';
+import { bolts } from './fx.js';
+import { formatKN, escapeHTML, ownerChip } from './format.js';
+
+const REPO_URL = 'https://github.com/Trebell16/frankenfly';
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+
+const state = { brain: 'real', walk: 'plugged', senses: 'plugged', started: false, loading: false };
+let setups = null, arena = null, jar = null, timeline = null, current = null, neuro = null, prevSetup = null;
+
+// ---------- views ----------
+function showView() {
+  const v = (location.hash.replace('#', '').split('/')[0]) || 'lab';
+  const view = ['lab', 'evidence', 'how'].includes(v) ? v : 'lab';
+  for (const id of ['lab', 'evidence', 'how']) $(`view-${id}`).hidden = id !== view;
+  document.querySelectorAll('.nav a').forEach((a) => a.setAttribute('aria-current', a.dataset.view === view ? 'page' : 'false'));
+  if (view === 'evidence') renderEvidence();
+  if (view !== 'lab' && arena) arena.pause();
+  if (view === 'lab' && state.started && arena && arena.ready && arena.now() && !arena.now().ended) { /* stay paused */ }
+  window.scrollTo(0, 0);
+}
+
+function readHash() {
+  const parts = location.hash.replace('#', '').split('/');
+  if (parts[0] !== 'lab') return;
+  for (const p of parts.slice(1)) {
+    const [k, v] = p.split('-');
+    if (k === 'brain' && ['real', 'scrambled'].includes(v)) state.brain = v;
+    if (k === 'walk' && ['plugged', 'cut'].includes(v)) state.walk = v;
+    if (k === 'senses' && ['plugged', 'cut'].includes(v)) state.senses = v;
+  }
+}
+
+function writeHash() {
+  const h = `#lab/brain-${state.brain}/walk-${state.walk}/senses-${state.senses}`;
+  if (location.hash !== h) history.replaceState(null, '', h);
+}
+
+// ---------- switchboard ----------
+function renderSwitchboard() {
+  document.querySelectorAll('.knife button').forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.key] === b.dataset.val)));
+  $('desc-brain').textContent = setups.brains[state.brain].text;
+  $('desc-walk').textContent = setups.wires.walk[state.walk];
+  $('desc-senses').textContent = setups.wires.senses[state.senses];
+}
+
+function selection() { return runFor(setups, state); }
+
+async function onSwitch(key, val) {
+  if (state[key] === val) return;
+  state[key] = val;
+  writeHash();
+  renderSwitchboard();
+  const sel = selection();
+  renderScoreboard($('scoreboard'), sel.setup, { flashKeys: reduced ? [] : changedKeys(prevSetup, sel.setup) });
+  prevSetup = sel.setup;
+  if (jar) jar.setWires(state, null);
+  if (state.started) reanimate();
+  else $('reanimate').classList.add('pulse');
+}
+
+// ---------- reanimate ----------
+async function reanimate() {
+  const sel = selection();
+  if (!sel) return;
+  state.started = true;
+  $('intro').hidden = true;
+  const poster = $('poster'); if (poster) poster.hidden = true;
+  $('reanimate').classList.remove('pulse');
+  $('loading').hidden = false;
+  $('loadingMsg').textContent = `Reanimating · ${sel.brain === 'real' ? 'real' : 'scrambled'} wiring`;
+  bolts($('bolt'), { reduced });
+  setPlayerEnabled(false);
+  try {
+    const [, n] = await Promise.all([arena.load(sel.run), loadNeuro(sel.run)]);
+    current = sel; neuro = n;
+    timeline.setRun(neuro, state.walk === 'plugged');
+    if (jar) { jar.setRun(neuro); jar.setWires(state, neuro); }
+    $('runLabel').textContent = `${sel.brain === 'real' ? 'Real' : 'Scrambled'} wiring · fly #${sel.run.seed} · ${sel.setup.source.replace(/ \(.*\)/, '')}`;
+    $('loading').hidden = true;
+    setPlayerEnabled(true);
+    arena.play();
+  } catch (e) {
+    if (e.message === 'superseded') return;
+    $('loading').hidden = true;
+    toast(`Could not load this run: ${e.message}`, reanimate);
+  }
+}
+
+function setPlayerEnabled(on) { for (const id of ['playBtn', 'restartBtn', 'nextBtn']) $(id).disabled = !on; }
+
+function toast(msg, retry) {
+  $('toastMsg').textContent = msg;
+  $('toast').hidden = false;
+  $('toastRetry').onclick = () => { $('toast').hidden = true; retry && retry(); };
+  setTimeout(() => { $('toast').hidden = true; }, 12000);
+}
+
+// ---------- player ----------
+function wirePlayer() {
+  $('playBtn').addEventListener('click', () => arena.toggle());
+  $('restartBtn').addEventListener('click', () => arena.restart());
+  $('nextBtn').addEventListener('click', () => {
+    const now = arena.now(); if (!now) return;
+    const t = timeline.nextEventAfter(now.t);
+    if (t !== null) { arena.seekSim(Math.max(now.t0, t - 0.25)); arena.play(); }
+  });
+  document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    arena.setRate(+b.dataset.rate);
+  }));
+  window.addEventListener('keydown', (ev) => {
+    if ($('view-lab').hidden || ev.target.closest('input, textarea')) return;
+    if (ev.code === 'Space' && state.started && !ev.target.closest('button')) { arena.toggle(); ev.preventDefault(); }
+  });
+  window.addEventListener('message', (ev) => {
+    if (ev.origin !== location.origin || !ev.data) return;
+    if (ev.data.type === 'frankenfly:end') { $('reanimate').classList.add('pulse'); }
+  });
+}
+
+// the per-frame bridge: arena clock -> timeline, brain jar, player label
+function tick() {
+  const now = arena && arena.ready ? arena.now() : null;
+  if (now && neuro) {
+    timeline.draw(now.t);
+    if (jar) jar.update(now.t);
+    $('timeLabel').textContent = `t = ${now.t.toFixed(3)} s / ${now.t1.toFixed(1)} s`;
+    const playing = !now.paused;
+    $('playIcon').setAttribute('d', playing ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M7 5v14l12-7z');
+    $('playBtn').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  } else if (jar) jar.update(null);
+  requestAnimationFrame(tick);
+}
+
+// ---------- evidence ----------
+let evidenceDone = false;
+async function renderEvidence() {
+  if (evidenceDone || !setups) return;
+  evidenceDone = true;
+  const keys = ['walk_started', 'flag', 'coin_stop', 'tongue', 'escape', 'cleared', 'luck'];
+  const head = `<tr><th>Setup</th>${keys.map((k) => `<th>${escapeHTML(labelFor(k))}</th>`).join('')}</tr>`;
+  const body = setups.setups.map((s) => {
+    const rows = Object.fromEntries(s.rows.map((r) => [r.key, r]));
+    const cells = keys.map((k) => {
+      const r = rows[k];
+      if (!r) return '<td class="num">·</td>';
+      const real = formatKN(r.real), scr = formatKN(r.scrambled);
+      if (!real && !scr) return `<td>${escapeHTML(r.why_real || 'n/a')}</td>`;
+      return `<td class="num"><span class="real" style="color:var(--go)">${real || '–'}</span> · <span style="color:var(--stop)">${scr || '–'}</span></td>`;
+    }).join('');
+    return `<tr><td><b>WALK ${s.walk}<br>SENSES ${s.senses}</b><br><small style="color:var(--text-3)">${escapeHTML(s.source)}</small></td>${cells}</tr>`;
+  }).join('');
+  $('evidenceTable').innerHTML = `<div style="overflow-x:auto"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>
+    <p style="font-size:12.5px"><span style="color:var(--go)">real wiring</span> · <span style="color:var(--stop)">scrambled wiring</span>, k/n over 16 flies each. A dash: never measured, because the scrambled fly never walked to a coin or an enemy.</p>`;
+  const groups = await fetchJSON('data/brain/groups.json');
+  const { renderScramble } = await import('./scramble.js');
+  renderScramble($('scramble'), $('scrambleCap'), groups);
+}
+
+function labelFor(k) {
+  return { walk_started: 'Started walking on its own', flag: 'Reached the flag', coin_stop: 'Stopped at coins',
+    tongue: 'Tongue neuron at coins', escape: 'Escape neuron fired (before contact / in time)', cleared: 'Enemies cleared',
+    luck: 'Missed it by luck' }[k];
+}
+
+// ---------- boot ----------
+async function boot() {
+  document.querySelectorAll('[data-repo]').forEach((a) => { a.href = a.dataset.repo ? `${REPO_URL}/blob/main/${a.dataset.repo}` : REPO_URL; a.target = '_blank'; a.rel = 'noopener'; });
+  readHash();
+  window.addEventListener('hashchange', () => { readHash(); showView(); });
+  try {
+    setups = await loadSetups();
+  } catch (e) {
+    toast(`Could not load the run data: ${e.message}`, () => location.reload());
+    return;
+  }
+  renderSwitchboard();
+  const sel = selection();
+  prevSetup = sel.setup;
+  renderScoreboard($('scoreboard'), sel.setup);
+  document.querySelectorAll('.knife button').forEach((b) => b.addEventListener('click', () => onSwitch(b.dataset.key, b.dataset.val)));
+  arena = new Arena($('arena'));
+  timeline = new Timeline($('timeline'), (t) => { arena.seekSim(t); });
+  wirePlayer();
+  $('reanimate').addEventListener('click', reanimate);
+  $('reanimateIntro').addEventListener('click', reanimate);
+  showView();
+  requestAnimationFrame(tick);
+  // the brain jar loads in parallel; the Lab works without it if WebGL2 is missing
+  const canvas = $('jar');
+  const gl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
+  if (!gl2) {
+    $('jarSub').textContent = 'needs WebGL2, which this browser does not offer';
+    return;
+  }
+  try {
+    const { BrainJar } = await import('./brainjar.js');
+    jar = new BrainJar(canvas, $('jarTags'), { reducedMotion: reduced });
+    await jar.init();
+    jar.setWires(state, neuro);
+    if (neuro) jar.setRun(neuro);
+  } catch (e) {
+    console.error(e);
+    $('jarSub').textContent = 'could not start the 3D view';
+  }
+}
+
+boot();

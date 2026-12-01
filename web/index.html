@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frankenfly: reanimate a real fly brain</title>
+<meta name="description" content="A real fruit fly's brain wiring (MaleCNS v1.0, 166,700 neurons), stitched into a simulated body and a platformer level. Cut the wires our code plugs into it and see what is really alive.">
+<meta name="theme-color" content="#06080b">
+<meta property="og:title" content="Frankenfly: reanimate a real fly brain">
+<meta property="og:description" content="A real fruit-fly connectome in a physics body, playing a platformer. Cut our code's wires and see what its own neurons do.">
+<meta property="og:image" content="og.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three-0.170.0/build/three.module.js", "three/addons/": "./vendor/three-0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#lab" aria-label="Frankenfly home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#c6ff4a" stroke-width="2"/><path d="M9 13h14M9 19h14M12 10v6M16 10v6M20 10v6M12 16v6M16 16v6M20 16v6" stroke="#ffb020" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <b>FRANKEN<i>FLY</i></b>
+  </a>
+  <nav class="nav" aria-label="Views">
+    <a href="#lab" data-view="lab">Lab</a>
+    <a href="#evidence" data-view="evidence">Evidence</a>
+    <a href="#how" data-view="how">How it works</a>
+  </nav>
+  <div class="credit">Brain map: <a href="https://www.janelia.org/project-team/flyem" target="_blank" rel="noopener">MaleCNS v1.0</a>, Berg et al., Cell 2026 (CC BY 4.0)</div>
+</header>
+
+<main>
+<!-- ============================== LAB ============================== -->
+<section id="view-lab" class="view lab" aria-label="Lab">
+  <div class="panel arena-wrap">
+    <div class="arena-frame" id="arenaFrame">
+      <iframe id="arena" title="Replay of the recorded run" tabindex="-1" hidden></iframe>
+      <img class="poster" id="poster" alt="" src="img/poster.jpg" onerror="this.remove()">
+      <div class="intro" id="intro">
+        <h1>Reanimate a <em>real</em> fly brain.</h1>
+        <p>This is the wiring of one real male fruit fly: 166,700 neurons, mapped by electron microscopy. We ran it as a
+          simulated brain, stitched it to a physics fly body and dropped it into a platformer level.</p>
+        <p>It walked, stopped at coins and cleared enemies. Then we started cutting the wires our code had plugged into
+          it. <strong>How much of it was really the fly?</strong></p>
+        <div class="facts"><span>MaleCNS v1.0 wiring</span><span>Shiu et al. 2024 neuron model</span><span>NeuroMechFly body</span><span>8 recorded runs, 128 flies</span></div>
+        <button class="reanimate" id="reanimateIntro" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>Reanimate
+        </button>
+      </div>
+      <div class="loading" id="loading" hidden><canvas id="bolt"></canvas><div class="msg" id="loadingMsg">Reanimating</div><div class="bar"><i></i></div></div>
+    </div>
+    <div class="player" id="player">
+      <button class="btn icon" id="playBtn" type="button" aria-label="Play" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 5v14l12-7z" fill="currentColor"/></svg>
+      </button>
+      <button class="btn icon" id="restartBtn" type="button" aria-label="Restart" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="seg" role="group" aria-label="Playback speed">
+        <button type="button" data-rate="1" aria-pressed="false">1×</button>
+        <button type="button" data-rate="0.5" aria-pressed="true">0.5×</button>
+        <button type="button" data-rate="0.25" aria-pressed="false">0.25×</button>
+      </div>
+      <button class="btn" id="nextBtn" type="button" disabled>Next event
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l9-7zM17 5h2v14h-2z" fill="currentColor"/></svg>
+      </button>
+      <span class="runlabel" id="runLabel"></span>
+      <span class="time" id="timeLabel">t = 0.000 s</span>
+    </div>
+  </div>
+
+  <div class="panel jar-wrap" id="jarWrap">
+    <div class="panel-h">Brain jar <span class="sub" id="jarSub">the MaleCNS map</span></div>
+    <canvas id="jar" aria-label="3D brain map: drag to rotate" role="img"></canvas>
+    <div class="jar-tags" id="jarTags"></div>
+    <div class="jar-legend" aria-hidden="true">
+      <div style="color:var(--jump)"><i style="background:var(--jump)"></i>escape neuron (GF)</div>
+      <div style="color:var(--go)"><i style="background:var(--go)"></i>walking neurons (DNg100)</div>
+      <div style="color:var(--stop)"><i style="background:var(--stop)"></i>stop-signal candidates</div>
+      <div style="color:var(--tongue)"><i style="background:var(--tongue)"></i>tongue neuron (MN9), sugar cells</div>
+      <div style="color:var(--input)"><i style="background:var(--input)"></i>danger cells, motion cells</div>
+      <div class="cable"><i></i>our code's wires</div>
+    </div>
+    <div class="jar-hint">drag to rotate · scroll to zoom</div>
+    <div class="jar-credit">MaleCNS v1.0, Berg et al., Cell 2026 (CC BY 4.0)</div>
+  </div>
+
+  <div class="panel timeline-wrap">
+    <div class="panel-h">Timeline <span class="sub">its neurons' spikes and our code's inputs · click to seek</span></div>
+    <canvas id="timeline" aria-label="Spike raster and events; click to seek"></canvas>
+  </div>
+
+  <div class="panel switch" id="switchboard">
+    <div class="panel-h">Switchboard <span class="sub">pick a brain, cut our wires</span></div>
+    <div class="rows">
+      <div class="sw">
+        <div class="sw-name">BRAIN<small>which wiring</small></div>
+        <div>
+          <div class="knife" role="group" aria-label="Brain wiring">
+            <button type="button" class="real" data-key="brain" data-val="real">Real wiring</button>
+            <button type="button" class="scr" data-key="brain" data-val="scrambled">Scrambled</button>
+          </div>
+        </div>
+        <p class="sw-desc" id="desc-brain"></p>
+      </div>
+      <div class="sw">
+        <div class="sw-name">WALK<small>our wire</small></div>
+        <div>
+          <div class="knife" role="group" aria-label="WALK wire">
+            <button type="button" class="plug" data-key="walk" data-val="plugged">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Plugged</button>
+            <button type="button" class="cut" data-key="walk" data-val="cut">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Cut</button>
+          </div>
+        </div>
+        <p class="sw-desc" id="desc-walk"></p>
+      </div>
+      <div class="sw">
+        <div class="sw-name">SENSES<small>our shortcuts</small></div>
+        <div>
+          <div class="knife" role="group" aria-label="SENSES wire">
+            <button type="button" class="plug" data-key="senses" data-val="plugged">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Plugged</button>
+            <button type="button" class="cut" data-key="senses" data-val="cut">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Cut</button>
+          </div>
+        </div>
+        <p class="sw-desc" id="desc-senses"></p>
+      </div>
+    </div>
+    <div class="go">
+      <button class="reanimate small" id="reanimate" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>Reanimate</button>
+      <span class="note" id="goNote">Plays the real recorded run for this setup.</span>
+    </div>
+  </div>
+
+  <div class="panel score" id="scoreboard" aria-live="polite">
+    <div class="panel-h">Scoreboard <span class="sub" id="scoreSub"></span></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="grid" id="scoreGrid"></div>
+    <div class="foot">
+      <span><span class="chip fly">fly</span> its own simulated neurons</span>
+      <span><span class="chip ours">our code</span> our program, rule or shortcut</span>
+      <span><span class="chip both">both</span> its spike, our action</span>
+      <span><span class="chip luck">luck</span> not a reaction</span>
+      <span id="scoreSource"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== EVIDENCE ============================== -->
+<section id="view-evidence" class="view doc" hidden aria-label="Evidence">
+  <p class="chip luck">Evidence</p>
+  <h1>What its own wiring did, and what our code did.</h1>
+  <p class="lede">Every number here comes from pre-registered runs: each plan was written before its runs existed, and
+    an independent check recomputed the results from the raw per-fly records. Counts are shown as k/n.</p>
+
+  <h2>The four setups, 16 flies per brain</h2>
+  <p>Each setup ran 16 flies on the real wiring and 16 on a scrambled wiring, with the same level, body and code. The
+    Lab replays one recorded fly from each; this table covers all of them.</p>
+  <div id="evidenceTable"></div>
+
+  <h2>Escaping enemies: the shortcut, and what happened without it</h2>
+  <div class="cols">
+    <div class="stat"><b>11/288</b><span>balls rolled at it with our eye model as its only input: its escape neuron fired before contact (test V2). Our jump then cleared 5/288.</span></div>
+    <div class="stat"><b>10/320</b><span>flat-faced enemies, same route: escape neuron before contact (test F). Cleared 8/320.</span></div>
+    <div class="stat"><b>32/32</b><span>with the shortcut: our code spotted each ball and switched on its danger cells, and its wiring carried that to the escape neuron (test V2).</span></div>
+    <div class="stat"><b>128/128</b><span>a swatter played backwards, moving away, still fired the escape neuron through the same kind of drive (swat test): the shortcut cannot tell danger arriving from danger leaving.</span></div>
+  </div>
+  <div class="callout"><strong>Reading this honestly.</strong> The failure without the shortcut is a failure of one
+    fixed setting of <em>our</em> eye model in front of its wiring, not a finding about real flies. Real flies escape
+    looming objects very well; our optics and motion detector are much simpler than a fly's eye.</div>
+
+  <h2>The scrambled brain, and what it can and cannot show</h2>
+  <p>The scrambled brain keeps every neuron and each neuron's number of connections in and out, but sends every
+    connection to a random partner (a degree-preserving shuffle). Below, a small piece of the escape circuit: the
+    real links, and the same links after the shuffle.</p>
+  <figure>
+    <canvas id="scramble" aria-label="The escape circuit, real and shuffled"></canvas>
+    <figcaption id="scrambleCap">176 neurons around the right escape neuron, links with at least 10 synapses (MaleCNS v1.0).</figcaption>
+  </figure>
+  <div class="callout"><strong>A weak control.</strong> A fully shuffled brain goes nearly silent, so it does little of
+    anything. It shows that the real wiring's routes matter for these behaviours. It does not show that every exact
+    connection matters. In a separate swat test, a shuffle that keeps each neuron's cell type kept the escape intact
+    (379/384).</div>
+
+  <h2>Why pausing the game would not help</h2>
+  <p>The game already waits for the brain: every 1 ms of game time, the physics, our level code and our eye model step
+    once, and the brain catches up before the next step. Forty seconds of game took 55.6 seconds of computing per
+    simulated second on a cloud GPU, so every replay is already sped up from the brain's own pace.</p>
+</section>
+
+<!-- ============================== HOW IT WORKS ============================== -->
+<section id="view-how" class="view doc" hidden aria-label="How it works">
+  <p class="chip luck">How it works</p>
+  <h1>Four things that were never meant to meet.</h1>
+  <p class="lede">Frankenfly stitches a neuroscience dataset, a spiking-neuron simulation, a physics body and a game
+    engine into one loop, then labels every part by who controls it.</p>
+  <div class="pipeline">
+    <div class="step"><b>1 · The wiring</b><span>MaleCNS v1.0: every neuron and synapse of one male fruit fly's brain and nerve cord, from electron microscopy.</span><br><span class="chip fly">fly</span></div>
+    <div class="step"><b>2 · The spark</b><span>Our PyTorch port of the Shiu et al. 2024 leaky integrate-and-fire model, run on that wiring in 0.1 ms steps.</span><br><span class="chip fly">fly</span></div>
+    <div class="step"><b>3 · Our mapping</b><span>Reads its walking, stop-signal, escape and tongue neurons every few ms and turns them into commands.</span><br><span class="chip ours">our code</span></div>
+    <div class="step"><b>4 · The body</b><span>NeuroMechFly v2 in MuJoCo (FlyGym): our walking program moves its six legs; our jump and landing assist.</span><br><span class="chip ours">our code</span></div>
+    <div class="step"><b>5 · The world</b><span>A platformer level: coins, walking mushroom enemies, a flagpole. Our level code places the coins and aims the enemies.</span><br><span class="chip ours">our code</span></div>
+    <div class="step"><b>6 · Back to the brain</b><span>Our eye model drives its motion cells; our coin rule switches on its sugar cells; with SENSES plugged, our shortcut drives its danger cells.</span><br><span class="chip ours">our code</span></div>
+  </div>
+
+  <h2>Whose is it?</h2>
+  <table>
+    <thead><tr><th>Behaviour on screen</th><th>The fly's own neurons</th><th>Our code</th></tr></thead>
+    <tbody>
+      <tr><td>Walking</td><td>When to walk or stand (DNg100 and the stop-signal candidates), only with WALK cut</td><td>The walking program that moves the legs; with WALK plugged, also when</td></tr>
+      <tr><td>Jumping over an enemy</td><td>The escape neuron's spike (GF)</td><td>The jump and landing assist; with SENSES plugged, spotting the enemy</td></tr>
+      <tr><td>The tongue at a coin</td><td>The tongue motor neuron's spikes (MN9)</td><td>The coin rule that switches its sugar cells on; the tongue animation</td></tr>
+      <tr><td>Starting to walk</td><td>Its walking neurons respond to motion</td><td>The moving sky stripes that give it that motion; our eye model</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Limits</h2>
+  <ul>
+    <li>A simulated brain on a wiring map is a model. MaleCNS gives the connections, not their exact strengths; the model estimates them from synapse counts and one global scale (0.6), fixed before the game.</li>
+    <li>No learning, no rewards, no training on the level. Also no noise floor, no tiring and no neuromodulation.</li>
+    <li>Our eye model and motion detector are far simpler than a fly's eyes; the escape result without the shortcut is a limit of that front end.</li>
+    <li>Each setup has 16 + 16 flies; the Lab replays one of each.</li>
+  </ul>
+
+  <h2>Credits and licences</h2>
+  <ul>
+    <li>Brain map: MaleCNS v1.0, Berg et al., Cell 2026, CC BY 4.0 (Janelia FlyEM).</li>
+    <li>Neuron model: Shiu et al. 2024 (Nature), reimplemented by us in PyTorch.</li>
+    <li>Body: NeuroMechFly v2 via FlyGym (NeLy-EPFL), Apache License 2.0.</li>
+    <li>Level models: Quaternius (Platformer Game Kit, Ultimate Monsters), CC0. Sky: Poly Haven, CC0.</li>
+    <li>three.js (MIT). Fonts: Space Grotesk and JetBrains Mono (SIL Open Font License).</li>
+  </ul>
+
+  <h2>Prior work</h2>
+  <p>The simulation pipeline, the eight recorded runs and the level replay were built between 1 and 9 November 2026,
+    inside the hackathon's submission period, for a video about the same experiment. The app around them (the Lab,
+    the brain jar, the switchboard, the scoreboard, the data checks) was built for Kiroween. Details:
+    <a data-repo="PRIOR_WORK.md" href="#">PRIOR_WORK.md</a> · source: <a data-repo="" href="#">GitHub</a>.</p>
+</section>
+</main>
+
+<footer class="foot">Frankenfly · a real fly's wiring, simulated · no living fly was involved · <a data-repo="" href="#">source</a></footer>
+<div class="toast" id="toast" role="alert" hidden><span id="toastMsg"></span><button class="btn" id="toastRetry" type="button">Retry</button></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
