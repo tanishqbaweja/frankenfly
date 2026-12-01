@@ -702,6 +702,17 @@ export class OperatingTable {
       this._slowN = x > 0 && x < 0.9 * this.speed ? (this._slowN || 0) + 1 : 0;
       if (this._slowN >= 15) { this._jarCapped = true; this.jar.setFrameCap(33); }
     }
+    // a slow graphics card: say once that the numbers still hold (every rate is per second of brain time)
+    // timed on the wall clock, not by readings: a slow card also reads back rarely
+    const wallNow = performance.now();
+    this._statsT0 = this._statsT0 || wallNow;
+    if (x > 0 && x < 0.7 * this.speed && this.running) this._slowSince = this._slowSince || wallNow;
+    else this._slowSince = 0;
+    if (!this._slowNote && this._slowSince && wallNow - this._statsT0 > 5000 && wallNow - this._slowSince > 4000) {
+      this._slowNote = true;
+      $('tstatus').textContent = `This device runs the brain at about ${x.toFixed(1)}× real time. Every rate here is per `
+        + 'second of brain time, so the read-outs still match the experiment cards.';
+    }
     const anyOn = Object.values(this.on).some((v) => v > 0);
     $('tableHint').hidden = anyOn || act > 0 || !$('stripesAgain').hidden;   // the stripes' replay prompt takes that spot
     const fmt = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)} M` : v >= 1e4 ? `${Math.round(v / 1e3)} k` : `${Math.round(v)}`;
