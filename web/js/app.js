@@ -190,10 +190,13 @@ function tick() {
   const dtMs = tNow - lastFrame; lastFrame = tNow;
   const now = arena && arena.ready ? arena.now() : null;
   if (now && !now.paused && !lightened && !document.hidden && current) {
+    // a 2-second window, not a frame count: at 3 fps, 120 frames would take 40 s to judge
     frameTimes.push(dtMs);
-    if (frameTimes.length > 120) frameTimes.shift();
-    if (frameTimes.length === 120) {
-      const med = [...frameTimes].sort((x, y) => x - y)[60];
+    let span = 0;
+    for (const d of frameTimes) span += d;
+    while (frameTimes.length > 8 && span - frameTimes[0] >= 2000) span -= frameTimes.shift();
+    if (span >= 2000 && frameTimes.length >= 8) {
+      const med = [...frameTimes].sort((x, y) => x - y)[frameTimes.length >> 1];
       if (med > 34) lighten();
     }
   } else frameTimes.length = 0;

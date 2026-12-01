@@ -13,7 +13,8 @@
     "check": "npm run lint:honesty && npm run validate && npm run syntax && npm test",
     "export": "py -I tools/export_data.py",
     "qa": "node tools/qa_screens.mjs",
-    "syntax": "node tools/check_syntax.mjs"
+    "syntax": "node tools/check_syntax.mjs",
+    "perf": "node tools/perf_pass.mjs"
   },
   "devDependencies": {
     "fast-check": "^3.23.2"
