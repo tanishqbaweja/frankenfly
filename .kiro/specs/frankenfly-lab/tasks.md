@@ -68,7 +68,7 @@
     - a finished replay shows its result (the scoreboard's own sentence) and the next cut along the tour's path.
     _Requirements: R1.1, R9.6_
   - [x] 9.4 Phones. The Lab intro fits, with the tour link. The Evidence tables become one card per row. _Requirements: R8.5_
-  - [x] 9.5 Keep the effect in view and the pace short. Each of these is tested at 1366x768 (`judge_path`, the full path on the live site in 2.5 minutes):
+  - [x] 9.5 Keep the effect in view and the pace short. Each of these is tested at 1366x768 (`tools/judge_path.mjs`, `npm run judge`: the full path on the live site in 2.5 minutes):
     - starting an experiment from the cards brings the jar back;
     - Reanimate from the switchboard brings the arena back;
     - a screen started from a link scrolls to its bars;

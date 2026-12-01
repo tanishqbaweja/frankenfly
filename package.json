@@ -14,7 +14,8 @@
     "export": "py -I tools/export_data.py",
     "qa": "node tools/qa_screens.mjs",
     "syntax": "node tools/check_syntax.mjs",
-    "perf": "node tools/perf_pass.mjs"
+    "perf": "node tools/perf_pass.mjs",
+    "judge": "node tools/judge_path.mjs"
   },
   "devDependencies": {
     "fast-check": "^3.23.2"
