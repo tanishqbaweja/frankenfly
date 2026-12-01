@@ -308,6 +308,11 @@ footer.foot a { color: var(--text-2); }
   .intro { background: rgba(5, 8, 11, 0.86); }
   .intro p:not(.keep) { display: none; }
   .intro .facts { display: none; }
+  /* a phone's 16:9 frame is too short for the intro: while it shows, the frame grows to fit it (back to 16:9 on run) */
+  .arena-frame:has(> .intro:not([hidden])) { aspect-ratio: auto; }
+  .arena-frame:has(> .intro:not([hidden])) .intro { position: relative; inset: auto; }
+  .intro h1 { font-size: 28px; }
+  .to-table { font-size: 13px; padding: 8px 11px; }
   .sw { grid-template-columns: 1fr; }
   .sw-desc { grid-column: 1; }
   .reanimate { height: 46px; font-size: 15px; }
