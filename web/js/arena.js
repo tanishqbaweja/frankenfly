@@ -43,6 +43,7 @@ export class Arena {
         if (r && r.error) return reject(new Error(String(r.error).split('\n')[0]));
         if (r && r.ready && r.control) {
           r.control.setRate(this.rate);
+          r.sleeping = !!this.asleep;              // a replay that finished loading after the Lab was left stays asleep
           return resolve(r.now || null);
         }
         if (performance.now() - t0 > 60000) return reject(new Error('the replay did not start within 60 s'));
@@ -59,6 +60,8 @@ export class Arena {
   restart() { if (this.ready) { this.replay.control.restart(); this.replay.control.play(); } }
   seekSim(t) { if (this.ready) this.replay.control.seekSim(t); }
   setRate(r) { this.rate = r; if (this.ready) this.replay.control.setRate(r); }
+  /** Stop drawing while the Lab is not on screen (the Operating table needs the graphics card); wake to draw again. */
+  sleep(on) { this.asleep = !!on; const r = this.replay; if (r) r.sleeping = this.asleep; }
 
   _measure() { const b = this.iframe.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) }; }
 

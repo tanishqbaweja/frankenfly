@@ -37,6 +37,7 @@ function showView() {
   if (view === 'table') openTable(); else if (table) table.hide();
   if (jar) jar.setPaused(view !== 'lab');
   if (view !== 'lab' && arena) arena.pause();
+  if (arena) arena.sleep(view !== 'lab');   // a hidden replay kept drawing and slowed the live brain's screen 50-fold
   if (view === 'lab' && state.started && arena && arena.ready && arena.now() && !arena.now().ended) { /* stay paused */ }
   window.scrollTo(0, 0);
 }
@@ -214,6 +215,11 @@ async function lighten() {
 
 // the per-frame bridge: arena clock -> timeline, brain jar, player label
 function tick() {
+  if ($('view-lab').hidden) {          // the Lab is not on screen: no timeline or jar work (the table may need the machine)
+    lastFrame = performance.now(); frameTimes.length = 0;
+    requestAnimationFrame(tick);
+    return;
+  }
   const tNow = performance.now();
   const dtMs = tNow - lastFrame; lastFrame = tNow;
   const now = arena && arena.ready ? arena.now() : null;

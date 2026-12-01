@@ -1363,7 +1363,9 @@ async function main() {
     window.REPLAY.control = clock.control;
     const loop = (now) => {
       const { t, u } = clock.tick(now);
-      draw(t, u, introState(u));
+      // Frankenfly: asleep while the Lab is not the view on screen (the parent sets it), so a hidden replay does not
+      // take the graphics card from the Operating table's live brain
+      if (!window.REPLAY.sleeping) draw(t, u, introState(u));
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
