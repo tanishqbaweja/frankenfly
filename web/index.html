@@ -252,6 +252,7 @@
         <div class="arow watch">
           <span class="slabel">Watch</span>
           <input class="tinput" id="watchType" list="typeList" placeholder="a cell type to read out, e.g. MDN" autocomplete="off" spellcheck="false" aria-label="Cell type to watch">
+          <button class="btn small" id="screenPick" type="button" disabled title="Run the silencing screen on this cell type, with the inputs that are on now">Screen it</button>
         </div>
         <p class="anote" id="watchNote"></p>
         <p class="snote anote-wide">What happens here is the model's answer to your input. We have not checked these one by one.</p>
@@ -311,7 +312,8 @@
       <div class="panel-h">Screen <span class="sub">which cells does it need? silence them one type at a time</span></div>
       <p class="scr-lede">Neuroscientists find a circuit's key cells by silencing them one kind at a time and watching what
         breaks. Your graphics card can do that here in seconds. It reruns an experiment once for each cell type with the
-        most synapses onto a read-out neuron, with that type silenced, and ranks what happens.</p>
+        most synapses onto a read-out neuron, with that type silenced, and ranks what happens. To screen any cell type, watch
+        it under "Any cell type" and press Screen it: it runs with the inputs that are on.</p>
       <div class="scr-pick" id="scrPick"></div>
       <div class="scr-status" id="scrStatus" hidden>
         <span class="mono" id="scrMsg"></span><div class="gbar"><i id="scrBar"></i></div>

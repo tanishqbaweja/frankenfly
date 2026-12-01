@@ -39,7 +39,8 @@ export function setWiring(brain, meta, screen) {
   brain.scrambleSeed = null;
   const cut = brain.snip('danger_gf', danger, meta.silence.GF.idx, !!screen.stim.snip);
   for (const k of Object.keys(meta.silence)) if (brain.silenced.has(k)) brain.setSilenced(k, false);
-  brain.setCustom([], 0);
+  // a screen on the visitor's own pick may keep their "any cell type" drive as part of its input
+  if (screen.stim.custom) brain.setCustom(screen.stim.custom.idx, screen.stim.custom.hz); else brain.setCustom([], 0);
   return cut;
 }
 
@@ -53,7 +54,7 @@ export function setCondition(brain, meta, screen, silenceCells = []) {
 
 /** Run the screen: a baseline, then every candidate silenced, SEEDS.length runs each. onResult(row) after each. */
 export async function runScreen(brain, meta, screen, cands, { onResult, onBaseline, onCounts, aborted }) {
-  const tg = screen.target.flatMap((k) => meta.readouts[k].idx);
+  const tg = screen.targetIdx || screen.target.flatMap((k) => meta.readouts[k].idx);   // a read-out, or any cell type's cells
   const chunks = Math.round(screen.ms / CHUNK_MS);
   const trial = async (cells, seed) => {
     setCondition(brain, meta, screen, cells);
@@ -75,7 +76,7 @@ export async function runScreen(brain, meta, screen, cands, { onResult, onBaseli
   const base = await mean([]);
   onBaseline(base);
   const inputCells = new Set([...Object.keys(screen.stim.on).flatMap((k) => meta.electrodes[k].idx),
-    ...(screen.stim.stripes && meta.stripes ? meta.stripes.idx : [])]);
+    ...(screen.stim.stripes && meta.stripes ? meta.stripes.idx : []), ...(screen.stim.custom ? screen.stim.custom.idx : [])]);
   const tset = new Set(tg);
   for (const c of cands) {
     if (aborted()) return base;

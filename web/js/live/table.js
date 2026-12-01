@@ -327,6 +327,7 @@ export class OperatingTable {
     $('driveTog').addEventListener('click', () => { this.driveOn = !this.driveOn; this._applyDrive(); });
     $('driveHz').addEventListener('input', () => { $('driveOut').textContent = `${$('driveHz').value} Hz`; if (this.driveOn) this._applyDrive(); });
     $('watchType').addEventListener('change', () => this._applyWatch());
+    $('screenPick').addEventListener('click', () => this.screenPick());
     $('scrPick').innerHTML = SCREENS.map((s) => `<button type="button" class="scr-card" data-id="${s.id}" disabled>
       <b>${s.title}</b><span>${s.what}</span></button>`).join('');
     $('scrPick').querySelectorAll('.scr-card').forEach((b) => b.addEventListener('click', () => this.runScreen(b.dataset.id)));
@@ -342,9 +343,12 @@ export class OperatingTable {
     $('xsil').hidden = true;
   }
 
+  /** id: one of SCREENS, or a screen object built for the visitor's own pick (screenPick()). */
   async runScreen(id) {
-    const s = SCREENS.find((x) => x.id === id);
+    const s = typeof id === 'string' ? SCREENS.find((x) => x.id === id) : id;
     if (!s || this._screening || !this.types || !this.brain) return;
+    id = s.id;
+    this._scrNoBase = false;
     this._screening = true; this._scrAbort = false; this._scrAll = false;
     $('stripesAgain').hidden = true;
     this.setRunning(false);
@@ -355,17 +359,26 @@ export class OperatingTable {
     $('scrStatus').hidden = false; $('scrNote').hidden = false; $('scrOut').innerHTML = ''; $('scrStop').hidden = false;
     // started from a link (the tour, the README) the screen panel is far below: show it, so its bars are seen filling in
     if ($('tscreen').getBoundingClientRect().top > innerHeight * 0.6) $('tscreen').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
-    if (location.hash.startsWith('#table')) history.replaceState(null, '', `#table/screen-${id}`);
-    this._lastLink = `screen-${id}`;
-    const cands = candidates(this.brain, this.types.code, this.types.names, s.target.flatMap((k) => this.meta.readouts[k].idx), s.top);
+    if (!s.custom) {                                   // the three screens have links; a screen on your pick does not
+      if (location.hash.startsWith('#table')) history.replaceState(null, '', `#table/screen-${id}`);
+      this._lastLink = `screen-${id}`;
+    }
+    const cands = candidates(this.brain, this.types.code, this.types.names,
+      s.targetIdx || s.target.flatMap((k) => this.meta.readouts[k].idx), s.top);
     const rows = [];
     let base = null;
     const t0 = performance.now();
-    $('scrMsg').textContent = 'Baseline run: nothing silenced';
+    $('scrMsg').textContent = s.custom ? `Baseline run for ${s.targetLabel}, with the inputs that are on: nothing silenced`
+      : 'Baseline run: nothing silenced';
     $('scrBar').style.width = '0%';
     try {
       await runScreen(this.brain, this.meta, s, cands, {
-        onBaseline: (b) => { base = b; this._renderScreen(s, base, rows); },
+        onBaseline: (b) => {
+          base = b;
+          // nothing to silence away: the pick does not fire under these inputs
+          if (s.custom && b < 1) { this._scrNoBase = true; this._scrAbort = true; return; }
+          this._renderScreen(s, base, rows);
+        },
         onResult: (r) => {
           rows.push(r);
           this._renderScreen(s, base, rows);
@@ -376,8 +389,11 @@ export class OperatingTable {
         aborted: () => this._scrAbort,
       });
       const secs = ((performance.now() - t0) / 1000).toFixed(0);
-      $('scrMsg').textContent = this._scrAbort ? `Stopped after ${rows.length} of ${cands.length} cell types`
-        : `Done: ${cands.length} cell types, ${2 * (cands.length + 1)} runs in ${secs} s on your graphics card`;
+      $('scrMsg').textContent = this._scrNoBase
+        ? `${s.targetLabel} does not fire with the inputs that are on (${base.toFixed(1)} Hz). Switch on an input that makes it fire, then screen it again.`
+        : this._scrAbort ? `Stopped after ${rows.length} of ${cands.length} cell types`
+          : `Done: ${s.custom ? s.title + ", with the inputs that were on: " : ""}${cands.length} cell types, ${2 * (cands.length + 1)} runs in ${secs} s on your graphics card`;
+      if (this._scrNoBase) base = null;
     } catch (e) {
       $('scrMsg').textContent = `The screen stopped: ${e.message}`;
     } finally {
@@ -425,9 +441,10 @@ export class OperatingTable {
     if (this._screening || !this.brain) return;
     const m = this.meta;
     const cut = setWiring(this.brain, m, s);
-    this.driveOn = false; this.on.custom = 0;
-    $('driveTog').setAttribute('aria-pressed', 'false');
-    if (this.jar) this.jar.setLiveCustom([]);
+    const cu = s.stim.custom;                          // a screen on your pick keeps your "any cell type" drive
+    this.driveOn = !!cu; this.on.custom = cu ? cu.hz : 0;
+    $('driveTog').setAttribute('aria-pressed', String(!!cu));
+    if (this.jar) this.jar.setLiveCustom(cu ? cu.idx : []);
     for (const k of Object.keys(m.electrodes)) {
       const hz = s.stim.on[k] || 0;
       this.on[k] = hz;
@@ -498,13 +515,28 @@ export class OperatingTable {
 
   _applyWatch() {
     const k = this._typeOf($('watchType').value);
+    $('screenPick').disabled = k === null;
     if (k === null) {
       $('watchNote').textContent = $('watchType').value.trim() ? 'No cell type by that name.' : '';
       this.scope.setChannel('custom', { label: 'Your pick', sub: 'any cell type', idx: [] });
       return;
     }
-    $('watchNote').textContent = `${this._typeLabel(k)}: the bottom read-out lane shows their mean rate`;
+    $('watchNote').textContent = `${this._typeLabel(k)}: the bottom read-out lane shows their mean rate. Screen it to rank which cell types it needs.`;
     this.scope.setChannel('custom', { label: this.types.names[k], sub: this._typeLabel(k), idx: this.types.members[k] });
+  }
+
+  /** The silencing screen on the watched cell type, under the inputs that are on now (the stripes, a one-second
+   * playback, are left out). Its top 30 input types are silenced one at a time, 2 seeds each, as in the three screens. */
+  screenPick() {
+    const k = this._typeOf($('watchType').value);
+    if (k === null || this._screening) return;
+    const name = this.types.names[k];
+    const on = {};
+    for (const key of Object.keys(this.meta.electrodes)) if ((this.on[key] || 0) > 0) on[key] = this.on[key];
+    const dk = this.driveOn ? this._typeOf($('driveType').value) : null;
+    const custom = dk !== null ? { idx: this.types.members[dk], hz: +$('driveHz').value } : undefined;
+    this.runScreen({ id: 'pick', custom: true, title: `What ${name} needs`, targetLabel: name, colour: '#5fe3c6',
+      targetIdx: this.types.members[k], stim: { on, snip: $('snipBox').checked, custom }, ms: 500, top: 30 });
   }
 
   setElectrode(k, hz) {
