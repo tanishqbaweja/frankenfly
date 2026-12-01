@@ -191,6 +191,11 @@
       <div class="stage"><canvas id="tjar" aria-label="3D brain map with live activity: drag to rotate" role="img"></canvas>
         <div class="table-hint" id="tableHint">Every electrode is off, so nothing fires: this model brain has no activity of
           its own. Switch an electrode on, or set up an experiment.</div>
+        <div class="tveil" id="tveil" hidden>
+          <canvas class="tbolt" id="tbolt2" aria-hidden="true"></canvas>
+          <div class="tveil-in"><div class="msg" id="tveilMsg">Assembling the brain</div><div class="gbar"><i id="tveilBar"></i></div>
+            <p id="tveilSub"></p></div>
+        </div>
       </div>
       <div class="jar-tags" id="tjarTags"></div>
       <div class="jar-credit">MaleCNS v1.0, Berg et al., Cell 2026 (CC BY 4.0)</div>
@@ -379,6 +384,9 @@
     <li><b>Any cell type.</b> Drive or watch any of the 11,751 cell types named in MaleCNS. That covers 164,506 of the
       166,700 neurons, from the photoreceptors to the leg motor neurons. What you find there is the model's answer to
       your input; we have not checked it one by one.</li>
+    <li><b>The silencing screen.</b> One read-out neuron's strongest input cell types (by synapse count in MaleCNS),
+      silenced one type at a time with the same input each time: two short runs per type, ranked by what is left of the
+      read-out. It is the in-silico version of a classic lab method, and it runs as fast as your graphics card allows.</li>
     <li><b>Surgery.</b> <i>Scramble</i> sends every connection to a random partner, so every neuron keeps its number of
       connections in and out. <i>Snip</i> zeroes the chosen direct connections. <i>Disconnect</i> is Shiu et al.'s
       silencing: the cells still fire, but their spikes reach no one.</li>

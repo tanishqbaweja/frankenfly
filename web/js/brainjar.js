@@ -158,19 +158,24 @@ export class BrainJar {
     const sizes = fams.map((f) => FAMILY_SIZE[f] ?? 1);
     this.somaMat = new THREE.ShaderMaterial({
       uniforms: { uCol: { value: cols }, uA: { value: alphas }, uSize: { value: sizes }, uScale: { value: 400 },
-        uHaz: { value: new THREE.Color(COL.hazard) }, uBase: { value: 0.022 } },
+        uHaz: { value: new THREE.Color(COL.hazard) }, uBase: { value: 0.022 }, uReveal: { value: 1 } },
       vertexShader: `attribute float fam; attribute float actFly; attribute float actOurs;
         uniform vec3 uCol[${fams.length}]; uniform float uA[${fams.length}]; uniform float uSize[${fams.length}];
-        uniform float uScale; uniform float uBase; uniform vec3 uHaz;
+        uniform float uScale; uniform float uBase; uniform vec3 uHaz; uniform float uReveal;
         varying vec3 vC;
         void main(){
           int f = int(fam + 0.5);
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           float a = clamp(actFly, 0.0, 3.0), o = clamp(actOurs, 0.0, 2.0);
           vec3 c = uCol[f] * (uA[f] + a * 1.4) + uHaz * o * 0.9;
-          vC = c;
+          // assembling: each neuron appears once the reveal passes its own random threshold (a reveal, not activity)
+          uint x = uint(gl_VertexID);
+          x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u;
+          float h = float(x & 0xffffffu) / 16777216.0;
+          float shown = smoothstep(h, h + 0.02, uReveal);
+          vC = c * shown;
           float s = uSize[f] * (1.0 + a * 1.6 + o * 0.8);
-          gl_PointSize = max(1.0, uBase * s * uScale / -mv.z);
+          gl_PointSize = shown > 0.0 ? max(1.0, uBase * s * uScale / -mv.z) : 0.0;
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `varying vec3 vC;
@@ -457,6 +462,9 @@ export class BrainJar {
 
   /** Skip rendering while the jar's view is hidden. */
   setPaused(p) { this.paused = !!p; }
+
+  /** Assembling: show this fraction (0..1) of the neurons, each at its own random threshold. */
+  setReveal(x) { if (this.somaMat) this.somaMat.uniforms.uReveal.value = Math.max(0, Math.min(1, x)); }
 
   /** Called every animation frame with the arena clock (sim seconds) or null when nothing plays. */
   update(t) {

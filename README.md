@@ -62,8 +62,16 @@ level, just the brain:
 - **The jar.** Every flash in it is a real simulated spike. Cells our electrodes drive glow amber.
 - **Any cell type.** Drive any of MaleCNS's 11,751 named cell types at any rate, or add any type as a read-out lane.
   This is open territory: the result is the model's answer, and we have not checked those one by one.
-- **Links.** Every experiment has its own link (`#table/stripes`, `#table/snip`, …). A teacher can send a class straight
-  to one, and it runs as soon as the brain is assembled.
+- **The silencing screen.** This is how neuroscientists find a circuit's key cells: silence each candidate, one kind at
+  a time, and watch what breaks. The page reruns an experiment once for each of the 30 or 40 cell types with the most
+  synapses onto a read-out neuron, with that type silenced, then ranks the effect. It takes about 20 s on a laptop GPU.
+  - In our runs, with the direct danger-to-escape connections snipped, silencing **PVLP151** (4 cells) cut the right
+    escape neuron from 44 to 20 Hz. That is a relay on its backup route.
+  - The tongue screen points to **GNG108** (2 cells: 66 to 16 Hz), and the walking screen to **CB0244** (2 cells: 15 to
+    5 Hz).
+  - "Watch" sets up any row live. All of it is the model's answer.
+- **Links.** Every experiment and screen has its own link (`#table/stripes`, `#table/screen-escape`, …). A teacher can
+  send a class straight to one, and it runs as soon as the brain is assembled.
 
 Eight experiments are one click away. Each was measured beforehand, 4 runs each (1 s, or 1.5 s with the stripes):
 

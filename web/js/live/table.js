@@ -107,45 +107,66 @@ export class OperatingTable {
   async assemble() {
     if (this.started) return;
     this.started = true;
-    $('assemble').hidden = true;
-    $('gateProgress').hidden = false;
-    const msg = (m, f) => { $('gateMsg').textContent = m; $('gateBar').style.width = `${Math.round(f * 100)}%`; };
-    msg('Downloading the wiring', 0.02);
+    // the live layout opens at once: the glass brain fills with its neurons as the wiring downloads (a reveal, not
+    // activity), the controls wait dimmed, and the run starts when the brain is on the graphics card
+    if (!this._built) this._build();
+    $('tableGate').hidden = true;
+    $('tableLive').hidden = false;
+    $('tableLive').classList.add('assembling');
+    this._inert('.tcontrols, .texps, .tscreen', true);
+    $('tableHint').hidden = true;
+    $('tveil').hidden = false;
+    this.scope._resize();
+    const msg = (m, f) => {
+      $('tveilMsg').textContent = m;
+      $('tveilBar').style.width = `${Math.round(f * 100)}%`;
+      this._reveal = f;
+      if (this.jar) this.jar.setReveal(f);
+    };
+    $('tveilSub').textContent = `${this.meta.n.toLocaleString('en-US')} neurons · ${this.meta.nnz.toLocaleString('en-US')} connections`;
+    msg('Assembling the brain', 0.02);
     try {
-      const jarP = this._initJar().catch(() => null);      // the jar is optional (needs WebGL2)
+      const jarP = this._initJar().then(() => { if (this.jar) this.jar.setReveal(this._reveal || 0); }).catch(() => null);
       const { rowptr, edges, stripes } = await new Promise((res, rej) => {
         const w = new Worker('js/live/decode.worker.js', { type: 'module' });
         w.onmessage = (ev) => {
           const d = ev.data;
           if (d.type === 'progress') {
-            if (d.phase === 'download') msg(`Downloading the wiring · ${Math.floor(100 * d.done / d.total)}%`, 0.85 * d.done / d.total);
-            else msg(`Stitching ${this.meta.nnz.toLocaleString('en-US')} connections`, 0.88);
+            if (d.phase === 'download') msg(`Downloading the wiring · ${Math.floor(100 * d.done / d.total)}%`, 0.9 * d.done / d.total);
+            else msg(`Stitching ${this.meta.nnz.toLocaleString('en-US')} connections`, 0.93);
           } else if (d.type === 'done') { w.terminate(); res(d); } else if (d.type === 'error') { w.terminate(); rej(new Error(d.message)); }
         };
         w.onerror = (e) => rej(new Error(e.message || 'the decoder failed'));
         w.postMessage({ base: new URL('data/live/', location.href).href, meta: this.meta });
       });
-      msg('Sending it to your graphics card', 0.93);
+      msg('Sending it to your graphics card', 0.97);
       const { LiveBrain } = await import('./engine.js');
       this.brain = await LiveBrain.create(this.meta, rowptr, edges, stripes);
       await this.brain.done();
       await jarP;
       msg('Charging', 1);
-      if (!this.reduced) { bolts($('tbolt'), { duration: 1100 }); await new Promise((r) => setTimeout(r, 900)); }
-      this._build();
-      $('tableGate').hidden = true;
-      $('tableLive').hidden = false;
-      this.scope._resize();
+      if (!this.reduced) { bolts($('tbolt2'), { duration: 1100 }); await new Promise((r) => setTimeout(r, 900)); }
+      $('tveil').hidden = true;
+      $('tableLive').classList.remove('assembling');
+      this._inert('.tcontrols, .texps, .tscreen', false);
+      this._syncUI();
       this.setRunning(true);
-      const want = location.hash.split('/')[1];
-      if (want && EXPERIMENTS.some((e) => e.id === want)) this.runExperiment(want);
+      const want = location.hash.split('/')[1] || '';
+      if (EXPERIMENTS.some((e) => e.id === want)) this.runExperiment(want);
+      else if (want.startsWith('screen-') && this.types) this.runScreen(want.slice(7));
     } catch (e) {
       this.started = false;
-      $('gateProgress').hidden = true;
-      $('assemble').hidden = false;
+      $('tveil').hidden = true;
+      $('tableLive').classList.remove('assembling');
+      this._inert('.tcontrols, .texps, .tscreen', false);
+      $('tableLive').hidden = true;
+      $('tableGate').hidden = false;
       $('gateNote').textContent = `Could not assemble the brain: ${e.message}`;
     }
   }
+
+  /** Panels that wait (assembling, screening): no clicks, no focus, no typing. */
+  _inert(sel, on) { document.querySelectorAll(sel).forEach((el) => { el.inert = on; }); }
 
   async _initJar() {
     if (!this.hasGL2) { $('tjarSub').textContent = 'the 3D view needs WebGL2'; return; }
@@ -158,6 +179,7 @@ export class OperatingTable {
 
   // ---------- controls ----------
   _build() {
+    this._built = true;
     const m = this.meta;
     const eh = Object.entries(ELECTRODES).filter(([k]) => m.electrodes[k]).map(([k, e]) => {
       const n = m.electrodes[k].idx.length, hz = m.electrodes[k].hz;
@@ -167,7 +189,7 @@ export class OperatingTable {
         <input type="range" min="0" max="${e.max}" step="${e.max > 100 ? 5 : 1}" value="${hz}" aria-label="${e.label}: rate in Hz">
         <output>${hz} Hz</output></div>`;
     }).join('');
-    const sh = this.brain.stripes ? `<div class="erow stripes" data-key="stripes">
+    const sh = m.stripes ? `<div class="erow stripes" data-key="stripes">
         <button type="button" class="etog" aria-pressed="false" aria-label="Moving stripes: play or stop"><i></i></button>
         <div class="elabel"><b>Moving stripes · eye model</b><span>the recorded input of ${m.stripes.idx.length.toLocaleString('en-US')} T4/T5 motion cells, played back</span></div>
         <div class="eprog" aria-hidden="true"><i id="stripesBar"></i></div>
@@ -240,8 +262,9 @@ export class OperatingTable {
     this.setRunning(false);
     this.gen++;
     $('tableLive').classList.add('screening');
+    this._inert('.tcontrols, .texps', true);
     document.querySelectorAll('#scrPick .scr-card').forEach((b) => { b.classList.toggle('active', b.dataset.id === id); b.disabled = true; });
-    $('scrStatus').hidden = false; $('scrNote').hidden = false; $('scrOut').innerHTML = '';
+    $('scrStatus').hidden = false; $('scrNote').hidden = false; $('scrOut').innerHTML = ''; $('scrStop').hidden = false;
     if (location.hash.startsWith('#table')) history.replaceState(null, '', `#table/screen-${id}`);
     const cands = candidates(this.brain, this.types.code, this.types.names, s.target.flatMap((k) => this.meta.readouts[k].idx), s.top);
     const rows = [];
@@ -268,7 +291,9 @@ export class OperatingTable {
       $('scrMsg').textContent = `The screen stopped: ${e.message}`;
     } finally {
       this._screening = false;
+      $('scrStop').hidden = true;
       $('tableLive').classList.remove('screening');
+      this._inert('.tcontrols, .texps', false);
       document.querySelectorAll('#scrPick .scr-card').forEach((b) => { b.disabled = false; });
       this._renderScreen(s, base, rows);
       this._watchScreenRow(s, null);                     // back to the screen's own condition, live
@@ -401,7 +426,7 @@ export class OperatingTable {
 
   /** Play the recorded stripe input once (1 s of brain time), or stop it. */
   setStripes(on) {
-    if (!this.brain.stripes) return;
+    if (!this.brain || !this.brain.stripes) return;
     this.brain.setStripes(on);
     this.on.stripes = on ? 1 : 0;
     if (this.jar) this.jar.setLiveElectrodes(this.on);

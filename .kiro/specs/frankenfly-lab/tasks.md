@@ -53,3 +53,9 @@
   - [x] 8.7 Deploy and a live smoke test: assemble, then the sugar, snip and bitter experiments with no errors. _Requirements: R9.1_
   - [x] 8.8 Moving-stripes electrode: play back the recorded eye-model input (`stripes.bin`, 555 chunks × 13,579 cells) on the GPU. Check it in the reference simulator first (walking neurons on with the real wiring, off when scrambled), measure the cards (4 seeds), and add the stripes, stripes + sugar and stop-candidate cards. _Requirements: R9.3, R9.6_
   - [x] 8.9 Any cell type: `types.bin` and `types.json` (11,751 MaleCNS types), plus a drive electrode (slot 15) and a watch lane on any type, with autocomplete and a "not checked one by one" note. Experiment links `#table/<id>`. _Requirements: R9.3, R9.4_
+  - [x] 8.10 The silencing screen (`screen.js`).
+    - Candidates: a read-out's strongest excitatory input types, from the real wiring.
+    - One type silenced at a time, 2 seeds each, a ranked bar chart, "Watch" for any row, and `#table/screen-<id>` links.
+    - Check it in the engine first: escape PVLP151 (44 → 20 Hz), tongue GNG108 (66 → 16), walking CB0244 (15 → 5).
+    - Property test P10.
+    _Requirements: R9.3, R9.4_
