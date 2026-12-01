@@ -52,6 +52,14 @@ try {
     mark('stripes over, replay offered');
     await p.click('#stripesAgainBtn'); await p.waitForTimeout(3000);
     mark('stripes replayed', { stats: (await p.textContent('#tstats')).replace(/\s+/g, ' ') });
+    // the escape screen after the Lab: a hidden Lab that keeps drawing once made this take 17 minutes instead of 20 s
+    await p.waitForSelector('#scrPick .scr-card[data-id="escape"]:not([disabled])', { timeout: 120000 });
+    await p.click('#scrPick .scr-card[data-id="escape"]');
+    await p.waitForFunction(() => /^(Done|Stopped|The screen)/.test(document.getElementById('scrMsg').textContent), null, { timeout: 180000 });
+    const scr = await p.textContent('#scrMsg');
+    mark('escape screen', { result: scr });
+    const s = +((scr.match(/in (\d+) s/) || [])[1] || 999);
+    if (s > 60) errors.push(`the escape screen took ${s} s after the Lab (expected about 20)`);
   }
   failed = errors.length > 0;
   console.log(JSON.stringify({ steps, errors }, null, 1));

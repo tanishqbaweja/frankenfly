@@ -40,7 +40,8 @@ Everything in the git history after the prior-work commit. That covers:
 - three changes inside the arena's own code:
   - **The neutral level look** (`level.js`, behind `?neutral=1`, which the Lab always sets). The "?" blocks become
     plain crates and the pipes turn stone grey, so the level reads as a generic platformer.
-  - **The embed bridge's hooks** (`main.js`): play, pause, seek and rate, plus the sim clock.
+  - **The embed bridge's hooks** (`main.js`): play, pause, seek and rate, the sim clock, and no drawing while the Lab
+    page is not on screen.
   - **Load time** (`fly.js`, `main.js`). The arena reads the fly body that `tools/pack_fly_mesh.mjs` packs, decoded
     back into the original layout, and starts downloading it while the level builds. The drawing is unchanged.
 - the data exporters and checkers in `tools/`;
