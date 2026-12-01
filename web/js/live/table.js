@@ -228,6 +228,9 @@ export class OperatingTable {
         <div class="eprog" aria-hidden="true"><i id="stripesBar"></i></div>
         <output>1 s</output></div>` : '';
     $('electrodes').innerHTML = eh + sh;
+    // the quiet-brain hint offers a first experiment and the way down to all of them
+    $('tableHint').querySelector('[data-exp]').addEventListener('click', (ev) => this.runExperiment(ev.currentTarget.dataset.exp));
+    $('hintExps').addEventListener('click', () => document.querySelector('.texps').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' }));
     const srow = $('electrodes').querySelector('.erow.stripes');
     if (srow) srow.querySelector('.etog').addEventListener('click', () => this.setStripes(!((this.on.stripes || 0) > 0)));
     $('electrodes').querySelectorAll('.erow:not(.stripes)').forEach((row) => {
