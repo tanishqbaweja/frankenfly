@@ -264,6 +264,23 @@ function labelFor(k) {
     luck: 'Missed it by luck' }[k];
 }
 
+// While the visitor reads the intro, the first replay's big files (the fly body, the sky, the recording: about 7 MB)
+// download at low priority into the HTTP cache, where the arena finds them. Only on the Lab, before any Reanimate,
+// and not on a data-saver or 2G connection.
+let warmed = false;
+function warmFirstRun() {
+  const c = navigator.connection;
+  if (warmed || state.started || currentView() !== 'lab' || (c && (c.saveData || /2g/.test(c.effectiveType || '')))) return;
+  const sel = selection();
+  if (!sel || !sel.run) return;
+  warmed = true;
+  const fly = 'arena/models/neuromechfly/';
+  const urls = [`data/${sel.run.dir}rec.json`, `${fly}fly_manifest.json`, `${fly}fly_meshes.bin`, `${fly}fly_manifest_v2.json`,
+    `${fly}fly_meshes_v2_mopt.json`, `${fly}fly_meshes_v2_mopt.bin`,
+    'assets/polyhaven_kloofendal-48d-partly-cloudy-puresky/kloofendal_48d_partly_cloudy_puresky_1k.hdr'];
+  for (const u of urls) fetch(u, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => { /* the arena fetches it itself */ });
+}
+
 // ---------- boot ----------
 async function boot() {
   document.querySelectorAll('[data-repo]').forEach((a) => { a.href = a.dataset.repo ? `${REPO_URL}/blob/main/${a.dataset.repo}` : REPO_URL; a.target = '_blank'; a.rel = 'noopener'; });
@@ -301,6 +318,7 @@ async function boot() {
     jar.setWires(state, neuro);
     if (neuro) jar.setRun(neuro);
     jar.setPaused(currentView() !== 'lab');
+    warmFirstRun();
   } catch (e) {
     console.error(e);
     $('jarSub').textContent = 'could not start the 3D view';
