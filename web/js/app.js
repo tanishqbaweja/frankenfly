@@ -160,6 +160,7 @@ function wirePlayer() {
     const now = arena.now(); if (!now) return;
     const t = timeline.nextEventAfter(now.t);
     if (t !== null) { arena.seekSim(Math.max(now.t0, t - 0.25)); arena.play(); }
+    else { arena.seekSim(Math.max(now.t0, now.t1 - 0.05)); arena.play(); }   // no events left (the scrambled fly never moves): skip to the end card
   });
   document.querySelectorAll('#player .seg button').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('#player .seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
