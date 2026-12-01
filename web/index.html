@@ -18,9 +18,14 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/app.css">
+<!-- the brain jar's MaleCNS packs (Lab and Operating table) start downloading at once, not after the 3D code -->
+<link rel="preload" href="data/brain/somata.brp" as="fetch" crossorigin>
+<link rel="preload" href="data/brain/shells.brp" as="fetch" crossorigin>
+<link rel="preload" href="data/brain/readouts.brp" as="fetch" crossorigin>
 <script type="importmap">
 { "imports": { "three": "./vendor/three-0.170.0/build/three.module.js", "three/addons/": "./vendor/three-0.170.0/examples/jsm/" } }
 </script>
+<link rel="modulepreload" href="vendor/three-0.170.0/build/three.module.js">
 </head>
 <body>
 <header class="top">
