@@ -127,7 +127,7 @@ export class OperatingTable {
         ok = !!a && a.limits.maxStorageBufferBindingSize >= this.meta.nnz * 4 && a.limits.maxBufferSize >= this.meta.nnz * 4;
       } catch (e) { ok = false; }
     }
-    if (ok) this._gateLinkNote();
+    if (ok) { this._gateLinkNote(); this._gateCached(); }
     if (!ok) {
       $('assemble').disabled = true;
       $('gateNote').innerHTML = 'This needs <b>WebGPU</b> with room for a 100 MB buffer, which this browser or device does not '
@@ -139,6 +139,17 @@ export class OperatingTable {
       v.preload = 'auto';
       v.play().catch(() => { /* autoplay refused: the controls are there */ });
     }
+  }
+
+  /** A returning visitor: the pack is in Cache Storage (decode.worker.js's keys), so the gate says no download. */
+  async _gateCached() {
+    try {
+      const c = await caches.open('frankenfly-live-v1');
+      const base = new URL('data/live/', location.href).href;
+      const names = ['deg.bin', 'col.bin', 'wgt.bin', 'perm.bin', 'stripes.bin'].filter((f) => this.meta.files[f]);
+      const hits = await Promise.all(names.map((f) => c.match(`${base}${f}?sha=${this.meta.files[f].sha256}`)));
+      if (hits.every(Boolean)) $('gateSize').textContent = 'Cached on this device: no download this time';
+    } catch (e) { /* no Cache Storage (a private window): the download note stays */ }
   }
 
   async assemble() {
