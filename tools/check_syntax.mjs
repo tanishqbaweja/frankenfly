@@ -15,6 +15,7 @@ const walk = (dir) => {
   }
 };
 walk(path.join(ROOT, 'web', 'js'));
+walk(path.join(ROOT, 'web', 'arena', 'js'));
 let bad = 0;
 for (const f of files) {
   try {

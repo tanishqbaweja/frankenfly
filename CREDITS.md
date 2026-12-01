@@ -30,6 +30,8 @@ The code in this repository is MIT-licensed (see `LICENSE`). Everything listed b
 ## Software and fonts
 
 - **three.js 0.170.0**: MIT (`web/vendor/three-0.170.0/LICENSE`).
+- **meshoptimizer 0.22.0** decoder, by Arseny Kapoulkine: MIT (`web/vendor/meshoptimizer-0.22.0/LICENSE.md`). It unpacks
+  the fly body that `tools/pack_fly_mesh.mjs` packs with the same library's encoder (development only).
 - **Space Grotesk**: SIL Open Font License 1.1 (`web/fonts/OFL-SpaceGrotesk.txt`).
 - **JetBrains Mono**: SIL Open Font License 1.1 (`web/fonts/OFL-JetBrainsMono.txt`).
 - **fast-check**: MIT. Development only, for the property tests.
