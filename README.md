@@ -1,11 +1,16 @@
 # Frankenfly
 
-**A real fruit fly's brain wiring, stitched into a simulated body and a platformer level. Cut the wires our code plugs
-into it and see what is really alive.**
+**A real fruit fly's whole brain, live in your browser, and stitched into a simulated body and a platformer level. Cut
+the wires our code plugs into it and see what is really alive.**
 
-**Live app:** https://tanishqbaweja.github.io/frankenfly/ · Kiroween 2026, Frankenstein category
+**Live app:** https://tanishqbaweja.github.io/frankenfly/ · **Five-minute tour:**
+https://tanishqbaweja.github.io/frankenfly/#tour · Kiroween 2026, Frankenstein category
 
-![The Frankenfly Lab: the recorded run, the brain jar with our code's wires, the spike timeline and the switchboard](docs/lab.jpg)
+![Frankenfly: the fly's brain in a glass jar, its escape neurons firing, with our electrode plugged into its danger cells](web/og.jpg)
+
+| The Lab: recorded runs, taken apart | The Operating table: the whole brain, live |
+|---|---|
+| ![The Lab: a recorded run, the brain jar, the spike timeline and the switchboard](docs/lab.jpg) | ![The Operating table: moving stripes switch on the walking neurons, live](docs/table.jpg) |
 
 ## The chimera
 
@@ -85,6 +90,8 @@ Eight experiments are one click away. Each was measured beforehand, 4 runs each 
 | The same, with all 311 direct danger-to-escape connections snipped | Left drops to about 9 Hz; right stays at about 45 Hz, through longer routes |
 | Stripes and sugar, scrambled wiring | Tongue and walking neurons silent (4 of 4) |
 | Bitter, 200 Hz (never used in the runs) | Runaway activity across the brain: where this simple model breaks |
+
+![The silencing screen: 40 input cell types of the right escape neuron, silenced one at a time; PVLP151 halves it](docs/screen.jpg)
 
 **Checked against the runs' simulator.** We fed `engine/sim/sim.py` (the PyTorch simulator of the recorded runs) and
 the browser engine exactly the same random input, and compared every neuron's spike count per 50.4 ms window:
