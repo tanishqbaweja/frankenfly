@@ -231,6 +231,7 @@ export class OperatingTable {
     // the quiet-brain hint offers a first experiment and the way down to all of them
     $('tableHint').querySelector('[data-exp]').addEventListener('click', (ev) => this.runExperiment(ev.currentTarget.dataset.exp));
     $('hintExps').addEventListener('click', () => document.querySelector('.texps').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' }));
+    $('stripesAgainBtn').addEventListener('click', () => this.replayStripes());
     const srow = $('electrodes').querySelector('.erow.stripes');
     if (srow) srow.querySelector('.etog').addEventListener('click', () => this.setStripes(!((this.on.stripes || 0) > 0)));
     $('electrodes').querySelectorAll('.erow:not(.stripes)').forEach((row) => {
@@ -300,6 +301,7 @@ export class OperatingTable {
     const s = SCREENS.find((x) => x.id === id);
     if (!s || this._screening || !this.types || !this.brain) return;
     this._screening = true; this._scrAbort = false; this._scrAll = false;
+    $('stripesAgain').hidden = true;
     this.setRunning(false);
     this.gen++;
     $('tableLive').classList.add('screening');
@@ -461,6 +463,7 @@ export class OperatingTable {
   }
 
   setElectrode(k, hz) {
+    $('stripesAgain').hidden = true;
     this.on[k] = hz;
     this.brain.setElectrode(k, hz);
     if (this.jar) this.jar.setLiveElectrodes(this.on);
@@ -469,8 +472,19 @@ export class OperatingTable {
   }
 
   /** Play the recorded stripe input once (1 s of brain time), or stop it. */
+  /** The stripes once more, keeping every other input and the experiment as they are. */
+  replayStripes() {
+    if (!this.brain || !this.brain.stripes) return;
+    $('stripesAgain').hidden = true;
+    this.brain.setStripes(true);
+    this.on.stripes = 1;
+    if (this.jar) this.jar.setLiveElectrodes(this.on);
+    this._syncUI();
+  }
+
   setStripes(on) {
     if (!this.brain || !this.brain.stripes) return;
+    $('stripesAgain').hidden = true;
     this.brain.setStripes(on);
     this.on.stripes = on ? 1 : 0;
     if (this.jar) this.jar.setLiveElectrodes(this.on);
@@ -526,6 +540,7 @@ export class OperatingTable {
   runExperiment(id) {
     const x = EXPERIMENTS.find((e) => e.id === id);
     if (!x || this._screening) return;
+    $('stripesAgain').hidden = true;
     const m = this.meta;
     this.driveOn = false;                                   // experiments start without the any-type electrode
     this._applyDrive();
@@ -626,6 +641,7 @@ export class OperatingTable {
       if (bar) bar.style.width = '0%';
       if (this.jar) this.jar.setLiveElectrodes(this.on);
       this._syncUI();
+      $('stripesAgain').hidden = false;               // a one-second event is easy to miss: offer it again
       return;
     }
     if (bar) bar.style.width = `${(p * 100).toFixed(1)}%`;
@@ -638,7 +654,7 @@ export class OperatingTable {
     const p = this.pace;
     const x = p.length > 1 ? (p[p.length - 1][1] - p[0][1]) / Math.max(1, p[p.length - 1][0] - p[0][0]) : 0;
     const anyOn = Object.values(this.on).some((v) => v > 0);
-    $('tableHint').hidden = anyOn || act > 0;
+    $('tableHint').hidden = anyOn || act > 0 || !$('stripesAgain').hidden;   // the stripes' replay prompt takes that spot
     const fmt = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)} M` : v >= 1e4 ? `${Math.round(v / 1e3)} k` : `${Math.round(v)}`;
     $('tstats').innerHTML = `<span><b>${(tMs / 1000).toFixed(2)} s</b> brain time</span>`
       + `<span><b>${x ? x.toFixed(2) : '0'}×</b> real time</span>`

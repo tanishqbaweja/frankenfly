@@ -375,6 +375,9 @@ footer.foot a { color: var(--text-2); }
 .scope-stage { min-height: 236px; }
 .texps { grid-area: exps; padding-bottom: 14px; }
 .table-hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(500px, 88%); text-align: center; font-size: 13px; line-height: 1.4; color: var(--text-2); background: rgba(6, 8, 11, 0.78); padding: 9px 13px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-2); pointer-events: none; }
+.stripes-again { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 7px 8px 7px 13px; border-radius: 10px; font-size: 13px; white-space: nowrap; color: var(--text-2); background: rgba(6, 8, 11, 0.82); box-shadow: inset 0 0 0 1px var(--line-2); }
+.stripes-again .btn { font-size: 12.5px; padding: 6px 11px; color: #0b1003; background: var(--volt); box-shadow: none; white-space: nowrap; }
+@media (max-width: 640px) { .stripes-again span { display: none; } }
 .texps, .tscreen, #tjarWrap, #arenaFrame { scroll-margin-top: 72px; }   /* below the sticky header when a button scrolls to them */
 .table-hint .hint-go { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .table-hint .hint-go .btn { pointer-events: auto; font-size: 12.5px; padding: 6px 11px; }
