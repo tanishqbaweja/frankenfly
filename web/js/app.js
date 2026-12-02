@@ -162,6 +162,7 @@ function toast(msg, retry) {
 function wirePlayer() {
   $('playBtn').addEventListener('click', () => arena.toggle());
   $('restartBtn').addEventListener('click', () => arena.restart());
+  $('skipBtn').addEventListener('click', () => { const now = arena.now(); if (now) { arena.seekSim(Math.max(now.t0, now.t1 - 0.05)); arena.play(); } });
   $('nextBtn').addEventListener('click', () => {
     const now = arena.now(); if (!now) return;
     const t = timeline.nextEventAfter(now.t);
@@ -250,6 +251,16 @@ function tick() {
     }
   } else frameTimes.length = 0;
   if (now && !now.ended && !$('endCard').hidden) $('endCard').hidden = true;   // played again, sought, or Space
+  // a run with nothing left to happen (the scrambled fly with WALK cut stands still for 40 s): offer to skip to the end
+  if (now && neuro) {
+    const left = now.t1 - now.t;
+    const idle = !now.ended && now.t > 4 && left > 8 && timeline.nextEventAfter(now.t) === null;
+    if (idle) {
+      const still = current && current.brain === 'scrambled' && current.setup.walk === 'cut';
+      $('skipText').textContent = `${still ? 'It never takes a step: n' : 'N'}othing else happens in the last ${Math.round(left)} s.`;
+    }
+    $('skipNote').hidden = !idle;
+  }
   if (now && neuro) {
     timeline.draw(now.t);
     if (jar) jar.update(now.t);
