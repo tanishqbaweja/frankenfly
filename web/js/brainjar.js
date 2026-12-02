@@ -595,7 +595,7 @@ export class BrainJar {
       put(el, c.tagAt, c.present);
       keep(el);
     }
-    put(this.tags.flyWalk, this.flyWalkAt, this.cables.walk.cut);
+    put(this.tags.flyWalk, this.flyWalkAt, this.cables.walk.cutTarget ? this.cables.walk.cut : 0);   // plugged: gone at once
     keep(this.tags.flyWalk);
     const minY = top + 24, maxY = top + h - 24;
     for (const f of this.fireTags || []) {

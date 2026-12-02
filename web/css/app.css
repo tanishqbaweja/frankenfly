@@ -74,7 +74,7 @@ button { font: inherit; color: inherit; }
 .nav a {
   padding: 7px 12px; border-radius: 8px; color: var(--text-2); text-decoration: none; font-weight: 500; font-size: 14px;
 }
-.nav a:hover { color: var(--text); background: var(--panel); }
+@media (hover: hover) { .nav a:hover { color: var(--text); background: var(--panel); } }   /* a tap left it "selected" on a phone */
 .nav a[aria-current='page'] { color: var(--text); background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .top .credit { margin-left: auto; font-size: 12px; color: var(--text-3); }
 .top .credit a { color: var(--text-2); }
@@ -169,7 +169,7 @@ button { font: inherit; color: inherit; }
   background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2);
   font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s, box-shadow 0.15s, transform 0.08s;
 }
-.btn:hover { background: #18212c; box-shadow: inset 0 0 0 1px #3a4757; }
+@media (hover: hover) { .btn:hover { background: #18212c; box-shadow: inset 0 0 0 1px #3a4757; } }
 .btn:active { transform: translateY(1px); }
 .btn[disabled] { opacity: 0.45; cursor: default; }
 .btn svg { width: 16px; height: 16px; }
@@ -178,6 +178,10 @@ button { font: inherit; color: inherit; }
 .seg button { height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--mono); }
 .seg button[aria-pressed='true'] { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
 .player .time { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--text-2); white-space: nowrap; }
+/* phones: the replay's labels, read from the replay and shown under it (its frame is too small to hold them) */
+.phone-caps { display: grid; align-content: center; gap: 4px; min-height: 70px; padding: 7px 12px; border-top: 1px solid var(--line); background: var(--panel-2); font-size: 12.5px; line-height: 1.35; color: var(--text); }
+.phone-caps .pc-line { display: flex; gap: 8px; align-items: baseline; }
+.phone-caps i { flex: none; width: 7px; height: 7px; border-radius: 50%; transform: translateY(-1px); }
 .player .runlabel { flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38ch; }   /* takes what room is left: the time stays on its line */
 
 /* reanimate */
@@ -574,3 +578,27 @@ footer.foot a { color: var(--text-2); }
 .gate-rec.no-gpu video { box-shadow: 0 0 0 1px var(--volt), 0 24px 60px rgba(0, 0, 0, 0.5); }
 @media (max-width: 1100px) { .tgate { grid-template-columns: minmax(0, 1fr); } }
 .reanimate[disabled] { opacity: 0.38; cursor: not-allowed; box-shadow: none; filter: grayscale(0.7); transform: none; }
+
+/* phones: finger-sized controls on the table (16 px boxes in 23 px rows were hard to hit), the jar's tags smaller so they
+   do not cover the brain, and the poster behind the intro too dim for its own chips to show through the text */
+@media (max-width: 640px) {
+  .chk { min-height: 38px; align-items: center; }
+  .chk input { width: 22px; height: 22px; margin-top: 0; }
+  .etog { width: 52px; height: 30px; }
+  .etog i { top: 4px; left: 4px; width: 22px; height: 22px; }
+  .etog[aria-pressed='true'] i { transform: translateX(22px); }
+  .panel-h .listen select { min-height: 36px; font-size: 14px; }
+  .jar-tag { font-size: 9px; padding: 2px 5px; }
+  .jar-tag.fire { font-size: 9.5px; }
+  .arena-frame .poster { filter: saturate(0.4) brightness(0.32) blur(3px); }
+}
+
+/* phones and tablets: the read-outs' rates pinned to the bottom of the screen while their panel is out of view (the
+   controls sit 1,000 to 2,000 px below it, so a tap showed nothing); desktops keep the jar column in view instead */
+.mini-ro { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 9px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); background: rgb(6, 8, 11); box-shadow: 0 -1px 0 var(--line-2); font: 600 11px/1.3 var(--mono); color: var(--text-3); }
+.mini-ro[hidden] { display: none; }
+.mini-ro span { white-space: nowrap; }
+.mini-ro b { color: var(--text); font-weight: 700; }
+.mini-ro .off { text-decoration: line-through; opacity: 0.55; }
+@media (min-width: 1101px) { .mini-ro { display: none !important; } }
+@media (max-width: 1100px) { .optable { padding-bottom: 64px; } }

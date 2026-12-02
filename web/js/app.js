@@ -261,6 +261,7 @@ function tick() {
     }
     $('skipNote').hidden = !idle;
   }
+  mirrorCaptions(now);
   if (now && neuro) {
     timeline.draw(now.t);
     if (jar) jar.update(now.t);
@@ -291,8 +292,10 @@ async function renderEvidence() {
     }).join('');
     return `<tr><td><b>WALK ${s.walk}<br>SENSES ${s.senses}</b><br><small style="color:var(--text-3)">${escapeHTML(s.source)}</small></td>${cells}</tr>`;
   }).join('');
-  $('evidenceTable').innerHTML = `<div style="overflow-x:auto"><table class="stack"><thead>${head}</thead><tbody>${body}</tbody></table></div>
-    <p style="font-size:12.5px"><span style="color:var(--go)">real wiring</span> · <span style="color:var(--stop)">scrambled wiring</span>, k/n over 16 flies each. A dash: never measured, because the scrambled fly never walked to a coin or an enemy. n/a: not a result of that setup (with SENSES plugged, our code warns it of every enemy, so none is missed by luck). The escape column counts, with SENSES plugged, a spike before contact; with SENSES cut, a spike inside the pre-registered warning window, in time to warn it.</p>`;
+  // the colour key first: on a phone the table becomes 1,500 px of cards, and the key used to come after them
+  $('evidenceTable').innerHTML = `<p style="font-size:12.5px;margin:0 0 8px"><span style="color:var(--go)">real wiring</span> · <span style="color:var(--stop)">scrambled wiring</span>, k/n over 16 flies each</p>
+    <div style="overflow-x:auto"><table class="stack"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+    <p style="font-size:12.5px">A dash: never measured, because the scrambled fly never walked to a coin or an enemy. n/a: not a result of that setup (with SENSES plugged, our code warns it of every enemy, so none is missed by luck). The escape column counts, with SENSES plugged, a spike before contact; with SENSES cut, a spike inside the pre-registered warning window, in time to warn it.</p>`;
   const groups = await fetchJSON('data/brain/groups.json');
   const { renderScramble } = await import('./scramble.js');
   renderScramble($('scramble'), $('scrambleCap'), groups);
@@ -344,6 +347,39 @@ function warmFirstRun() {
     'assets/polyhaven_kloofendal-48d-partly-cloudy-puresky/kloofendal_48d_partly_cloudy_puresky_1k.hdr'];
   for (const u of urls) fetch(u, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => { /* the arena fetches it itself */ });
 }
+
+// Phones: the replay's labels ("Touching a coin switches on its sugar-sensing cells (our game rule)", ...) cannot fit
+// in a frame under 560 px wide (they ran off its edge and over the score), so the replay hides them (replay.css) and
+// they are shown here, under it, read from the replay's own elements: the same words, at a readable size.
+let capsKey = null;
+function mirrorCaptions(now) {
+  const box = $('phoneCaps');
+  const narrow = $('arenaFrame').clientWidth < 560 && !!now && !!current;
+  let lines = [];
+  const doc = narrow ? arena.doc : null;
+  if (doc) {
+    for (const id of ['lab-chip', 'lab-s3', 'lab-s4', 'lab-s5']) {
+      const el = doc.getElementById(id);
+      if (!el) continue;
+      if (id === 'lab-chip' ? el.hidden : (el.style.visibility !== 'visible' || parseFloat(el.style.opacity || '1') < 0.25)) continue;
+      const dot = el.querySelector('.dot, .run-dot');
+      const c = el.cloneNode(true);
+      c.querySelectorAll('.sep').forEach((s) => { s.textContent = ' · '; });
+      c.querySelectorAll('.dot, .run-dot').forEach((d) => d.remove());
+      const text = c.textContent.replace(/\s+/g, ' ').trim();
+      if (text) lines.push({ colour: dot ? doc.defaultView.getComputedStyle(dot).backgroundColor : 'transparent', text });
+    }
+  }
+  const key = narrow ? lines.map((l) => l.text).join('|') : null;
+  if (key === capsKey) return;
+  capsKey = key;
+  box.hidden = !narrow;
+  box.innerHTML = lines.map((l) => `<div class="pc-line"><i style="background:${escapeHTML(l.colour)}"></i><span>${escapeHTML(l.text)}</span></div>`).join('');
+  // grow-only within a run: the player and the jar below do not jump each time a label comes or goes
+  if (capsRun !== current) { capsRun = current; capsMinH = 0; box.style.minHeight = ''; }
+  if (narrow && box.offsetHeight > capsMinH) { capsMinH = box.offsetHeight; box.style.minHeight = `${capsMinH}px`; }
+}
+let capsRun = null, capsMinH = 0;
 
 // While the end card is read, the next step's recording (3 to 13 MB) downloads at low priority into the HTTP cache, so
 // "Next" starts sooner. Only for a Lab step, and not on a data-saver or 2G connection.

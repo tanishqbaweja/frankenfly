@@ -224,3 +224,7 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
    "Bluebell, Foxglove, BRK"): the panel is a little wider, so the spike window keeps its room */
 .run3 .hud-r2 { width: 42rem; }
 .run3 .hud-r2 #hud-raster { width: 40.2rem; }
+
+/* Frankenfly (phones): a frame under 560 px wide cannot hold the one-line labels (they ran off its right edge and
+   over the score). The page shows them under the replay instead, read from these elements. */
+@media (max-width: 559.98px) { .lab-slot, .run-chip, .lab-base { display: none !important; } }

@@ -339,6 +339,9 @@ export class OperatingTable {
       { key: 'custom', label: 'Your pick', sub: 'any cell type', colour: '#5fe3c6', idx: [], empty: 'pick one under "Any cell type"' },
     ]);
     this._laneSub = Object.fromEntries(this.scope.channels.map((c) => [c.key, c.sub]));
+    // the strip of rates at the bottom (phones, tablets) shows while the read-out panel is out of view
+    this._scopeInView = true;
+    new IntersectionObserver((es) => { this._scopeInView = es[0].isIntersecting; }, { threshold: 0.2 }).observe(document.querySelector('.tscope'));
     $('expGrid').innerHTML = EXPERIMENTS.map((x, i) => `<article class="exp" data-id="${x.id}">
       <header><span class="n">${i + 1}</span><h3>${x.title}</h3></header>
       <p class="what">${x.what}</p><p class="watch"><b>Watch:</b> ${x.watch}</p>
@@ -378,6 +381,21 @@ export class OperatingTable {
     });
     this._initTypes();
     this._syncUI();
+  }
+
+  /** The read-outs' rates in the strip at the bottom of a phone or tablet screen, while their panel is out of view. */
+  _miniReadouts() {
+    const mini = $('miniRo');
+    const show = !this._scopeInView && this.visible && !this._screening && innerWidth <= 1100;
+    mini.hidden = !show;
+    if (!show) return;
+    const off = new Set([...document.querySelectorAll('#disconnect input:checked')].map((c) => c.dataset.key));
+    const offLanes = new Set(Object.entries(DISCONNECT_LANES).filter(([k]) => off.has(k)).flatMap(([, v]) => v));
+    const short = { MN9: 'Tongue', GF_L: 'Escape L', GF_R: 'Escape R', DNg100: 'Walking', STOP: 'Stop' };
+    const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    mini.innerHTML = this.scope.channels.filter((c) => short[c.key] || (c.key === 'custom' && c.idx.length)).map((c) =>
+      `<span class="${offLanes.has(c.key) ? 'off' : ''}" style="color:${c.colour}">${esc(short[c.key] || c.label)} <b>${Math.round(this.scope.current(c.key))}</b></span>`).join('')
+      + '<span>Hz</span>';
   }
 
   /** Lanes whose cells a Disconnect box silences say so: they still fire, but their spikes reach no one. */
@@ -1025,6 +1043,7 @@ export class OperatingTable {
     if (persists && pn.hidden) { pn.textContent = this._hadStripes ? PERSIST.stripes : this._hadBitter ? PERSIST.bitter : PERSIST.other; pn.hidden = false; }
     else if (!persists && !pn.hidden) pn.hidden = true;
     pn.parentElement.classList.toggle('has-note', !pn.hidden);
+    this._miniReadouts();
     const fmt = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)} M` : v >= 1e4 ? `${Math.round(v / 1e3)} k` : `${Math.round(v)}`;
     $('tstats').innerHTML = `<span><b>${(tMs / 1000).toFixed(2)} s</b> brain time</span>`
       + `<span><b>${x ? x.toFixed(2) : '0'}×</b> real time</span>`

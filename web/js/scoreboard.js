@@ -30,7 +30,7 @@ export function verdict(setup, brain = 'real') {
   if (setup.walk === 'plugged' && setup.senses === 'cut') {
     // the replay's coin counter (run 3) counts coins used up, and our walking program carries this fly straight through
     // its coins before any is: say so, or "0 coins used up" reads as if the tongue neuron never fired (it did, 34 times)
-    return `Cut SENSES and the escape neuron no longer warns it in time: <em>${k(r.escape)}</em> enemies. Its tongue neuron still fired at <em>${k(r.tongue)}</em> coins its mouthparts reached. (The replay's coin counter counts only coins used up: our walking program carries it straight through them before the half second of sugar input our rule gives each one runs out.)`;
+    return `Cut SENSES and the escape neuron no longer warns it in time: <em>${k(r.escape)}</em> enemies. Its tongue neuron still fired at <em>${k(r.tongue)}</em> coins its mouthparts reached. (The counter counts coins used up; our walking program carries it past each one first.)`;
   }
   return `Every wire cut: it still started walking (<em>${k(r.walk_started)}</em>), stopped at its coins (<em>${k(r.coin_stop)}</em>) and fired its tongue neuron (<em>${k(r.tongue)}</em>), but its escape neuron warned it in time for only <em>${k(r.escape)}</em> enemies.`;
 }

@@ -37,13 +37,15 @@ The seven parts of `engine/sim/`:
 Everything in the git history after the prior-work commit. That covers:
 - the Frankenfly app in `web/`, outside `web/arena/`: the lab, the switchboard, the scoreboard and the brain jar;
 - the arena's embed bridge;
-- three changes inside the arena's own code:
+- four changes inside the arena's own code:
   - **The neutral level look** (`level.js`, behind `?neutral=1`, which the Lab always sets). The "?" blocks become
     plain crates and the pipes turn stone grey, so the level reads as a generic platformer.
   - **The embed bridge's hooks** (`main.js`): play, pause, seek and rate, the sim clock, and no drawing while the Lab
     page is not on screen.
   - **Load time** (`fly.js`, `main.js`). The arena reads the fly body that `tools/pack_fly_mesh.mjs` packs, decoded
     back into the original layout, and starts downloading it while the level builds. The drawing is unchanged.
+  - **Labels on a phone** (`css/replay.css`). In a frame under 560 px wide the one-line labels and the run tag are
+    hidden; the Lab page shows the same words under the replay, where they are readable. Wider frames are unchanged.
 - the data exporters and checkers in `tools/`;
 - the tests;
 - the `.kiro` steering, specs and hooks.

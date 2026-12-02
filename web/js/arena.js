@@ -12,6 +12,7 @@ export class Arena {
 
   get win() { return this.iframe.contentWindow; }
   get replay() { try { return this.win && this.win.REPLAY; } catch (e) { return null; } }
+  get doc() { try { return this.iframe.contentDocument; } catch (e) { return null; } }
   get ready() { const r = this.replay; return !!(r && r.ready && r.control); }
 
   /** Sim clock of the arena, or null before it is ready. */
@@ -19,7 +20,8 @@ export class Arena {
 
   url(run) {
     const base = `arena/index.html?embed=1&neutral=1&speed=1&hud=0&inset=0&cue=0`;
-    const look = (this.look === 'v1' ? '&look=v1' : '') + (window.innerWidth < 700 ? '&label=0' : '');   // phone: labels too small to read
+    // phones keep the labels too (label=0 hid them all): the page shows them under the replay, readable (app.js)
+    const look = this.look === 'v1' ? '&look=v1' : '';
     // the engine scales its labels with the frame's height (16 px at 1080); on a laptop the frame is about 490 px tall,
     // which made the "whose is it" labels 7 px. Keep them at about 11 px or more.
     const h = this._size ? this._size.h : 0;
@@ -35,7 +37,15 @@ export class Arena {
     this._size = this._measure();
     // a nonce in the URL: until the new document has committed, contentWindow is still the old (ready) page
     const nonce = `n${Date.now().toString(36)}${token}`;
-    this.iframe.src = `${this.url(run)}&_=${nonce}`;
+    const src = `${this.url(run)}&_=${nonce}`;
+    // after the first run, replace the replay's page instead of navigating the frame: each new src added an entry to
+    // the browser's history, so Back first stepped the replay back to the previous run (two Backs to leave the Lab)
+    let replaced = false;
+    try {
+      const w = this.iframe.contentWindow;
+      if (this.iframe.getAttribute('src') && w && w.location.href !== 'about:blank') { w.location.replace(new URL(src, document.baseURI).href); replaced = true; }
+    } catch (e) { replaced = false; }
+    if (!replaced) this.iframe.src = src;
     return new Promise((resolve, reject) => {
       const t0 = performance.now();
       const poll = () => {
