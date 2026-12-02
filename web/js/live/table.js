@@ -1056,7 +1056,12 @@ export class OperatingTable {
     // graphics): the jar drops to 30 frames a second for the rest of the visit, and the brain gets the time back
     if (this.jar && !this._jarCapped && this.running && tMs > 3000) {
       this._slowN = x > 0 && x < 0.9 * this.speed ? (this._slowN || 0) + 1 : 0;
-      if (this._slowN >= 15) { this._jarCapped = true; this.jar.setFrameCap(33); }
+      // a dense screen (a MacBook's pixel ratio 2) on built-in graphics: the jar also draws at pixel ratio 1, which gave the
+      // bitter runaway back its real time there (0.74x with the jar's 1766x692 device pixels at ratio 2)
+      if (this._slowN >= 15) {
+        this._jarCapped = true; this.jar.setFrameCap(33);
+        if ((window.devicePixelRatio || 1) > 1 && this.jar.renderer) { this.jar.renderer.setPixelRatio(1); this.jar._resize(); }
+      }
     }
     // a slow graphics card: say once that the numbers still hold (every rate is per second of brain time)
     // timed on the wall clock, not by readings: a slow card also reads back rarely
