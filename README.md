@@ -90,7 +90,8 @@ level, just the brain:
   This is open territory: the result is the model's answer, and we have not checked those one by one.
 - **The silencing screen.** This is how neuroscientists find a circuit's key cells: silence each candidate, one kind at
   a time, and watch what breaks. The page reruns an experiment twice for each of the 30 or 40 cell types with the most
-  synapses onto a read-out neuron, with that type silenced, then ranks the effect. It takes about 20 s on a laptop GPU.
+  synapses onto a read-out neuron, with that type silenced, then ranks the effect. In Chrome on a laptop's built-in
+  Intel Iris Xe the three screens take 12 to 20 s; the escape screen takes about 5 s on the same laptop's RTX 3080 Ti.
   - In our runs, with the direct danger-to-escape connections snipped, silencing **PVLP151** (4 cells) cut the right
     escape neuron from 44 to 20 Hz. That is a relay on its backup route.
   - The tongue screen points to **GNG108** (2 cells: 66 to 16 Hz), and the walking screen to **CB0244** (2 cells: 15 to

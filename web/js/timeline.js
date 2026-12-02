@@ -57,9 +57,11 @@ export class Timeline {
     new ResizeObserver(() => this.redraw()).observe(canvas);
   }
 
-  setRun(neuro, walkPlugged) {
+  /** empty: the line shown with no run (while the next run loads, say). */
+  setRun(neuro, walkPlugged, empty) {
     this.neuro = neuro;
     this.rows = neuro ? rowsFor(neuro, walkPlugged) : [];
+    this.emptyText = empty || 'Reanimate a run to see its neurons fire.';
     this.redraw();
   }
 
@@ -75,7 +77,7 @@ export class Timeline {
     g.clearRect(0, 0, w, h);
     if (!this.neuro) {
       g.fillStyle = C.text3; g.font = '13px "Space Grotesk", sans-serif';
-      g.fillText('Reanimate a run to see its neurons fire.', 16, h / 2);
+      g.fillText(this.emptyText || 'Reanimate a run to see its neurons fire.', 16, h / 2);
       this.draw(this.t);
       return;
     }

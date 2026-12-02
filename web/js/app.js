@@ -13,6 +13,9 @@ const $ = (id) => document.getElementById(id);
 
 const state = { brain: 'real', walk: 'plugged', senses: 'plugged', started: false, loading: false };
 let setups = null, arena = null, jar = null, timeline = null, current = null, neuro = null, prevSetup = null;
+// the Lab's jar exists before its packs have loaded: only a ready one takes wires, runs or a pixel ratio (a Reanimate
+// pressed while it loaded threw and left the loading screen up)
+const jarReady = () => !!(jar && jar.ready);
 
 // ---------- views ----------
 const VIEWS = ['lab', 'table', 'tour', 'evidence', 'how'];
@@ -108,7 +111,7 @@ async function onSwitch(key, val) {
   const sel = selection();
   renderScoreboard($('scoreboard'), sel.setup, { flashKeys: reduced ? [] : changedKeys(prevSetup, sel.setup) });
   prevSetup = sel.setup;
-  if (jar) jar.setWires(state, null);
+  if (jarReady()) jar.setWires(state, null);
   if (state.started) reanimate();
   else $('reanimate').classList.add('pulse');
 }
@@ -137,11 +140,17 @@ async function reanimate() {
   $('loadingMsg').textContent = `Reanimating · ${sel.brain === 'real' ? 'real' : 'scrambled'} wiring`;
   bolts($('bolt'), { reduced });
   setPlayerEnabled(false);
+  // nothing of the last run while this one loads (an end card's Next link left its wiring, glow and label up for seconds,
+  // under the new setup's switches)
+  if (jarReady()) { jar.setRun(null); jar.setWires(state, null); }   // a jar still loading gets the run when it is up
+  timeline.setRun(null, false, 'Loading the run…');
+  $('skipNote').hidden = true;                                       // the last run's "nothing else happens" no longer holds
+  $('runLabel').textContent = ''; $('runLabel').removeAttribute('title');
   try {
     const [, n] = await Promise.all([arena.load(sel.run), loadNeuro(sel.run)]);
     current = sel; neuro = n;
     timeline.setRun(neuro, state.walk === 'plugged');
-    if (jar) { jar.setRun(neuro); jar.setWires(state, neuro); }
+    if (jarReady()) { jar.setRun(neuro); jar.setWires(state, neuro); }   // (a run loaded before the jar: initLabJar sets it)
     // which recording this is, in words first: one fly of the setup's 16; the run and arm stay for anyone tracing it
     const src = sel.setup.source.replace(/ \(.*\)/, '');
     $('runLabel').textContent = `${sel.brain === 'real' ? 'Real' : 'Scrambled'} wiring · recorded fly #${sel.run.seed}, one of 16`;
@@ -154,6 +163,7 @@ async function reanimate() {
   } catch (e) {
     if (e.message === 'superseded') return;
     $('loading').hidden = true;
+    timeline.setRun(null, false);
     toast(`Could not load this run: ${e.message}`, reanimate);
   }
 }
@@ -234,7 +244,7 @@ async function lighten() {
   lightened = true;
   const now = arena.now();
   arena.look = 'v1';
-  if (jar) jar.renderer.setPixelRatio(1);
+  if (jarReady()) jar.renderer.setPixelRatio(1);                    // a jar still loading takes it in initLabJar
   try {
     await arena.load(current.run);
     if (now) arena.seekSim(now.t);
@@ -268,7 +278,8 @@ function tick() {
   // a run with nothing left to happen (the scrambled fly with WALK cut stands still for 40 s): offer to skip to the end
   if (now && neuro) {
     const left = now.t1 - now.t;
-    const idle = !now.ended && now.t > 4 && left > 8 && timeline.nextEventAfter(now.t) === null;
+    // only with the timeline holding a run: while the next run loads it is empty, and the old replay still ticks
+    const idle = !!timeline.neuro && !now.ended && now.t > 4 && left > 8 && timeline.nextEventAfter(now.t) === null;
     if (idle) {
       const still = current && current.brain === 'scrambled' && current.setup.walk === 'cut';
       $('skipText').textContent = `${still ? 'It never takes a step: n' : 'N'}othing else happens in the last ${Math.round(left)} s.`;
@@ -483,10 +494,12 @@ async function initLabJar() {
     await jar.init();
     jar.setWires(state, neuro);
     if (neuro) jar.setRun(neuro);
+    if (lightened) jar.renderer.setPixelRatio(1);
     jar.setPaused(currentView() !== 'lab');
     warmFirstRun();
   } catch (e) {
     console.error(e);
+    jar = null;                                             // a half-built jar must not be called again
     $('jarSub').textContent = 'could not start the 3D view';
   }
 }

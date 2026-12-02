@@ -113,7 +113,7 @@ export class OperatingTable {
 
   /** Before assembly: say which experiment or screen the link will set up. */
   _gateLinkNote() {
-    if (this.brain || !this.meta || $('assemble').disabled) return;
+    if (this.brain || $('assemble').disabled) return;
     const want = location.hash.split('/')[1] || '';
     const xi = EXPERIMENTS.findIndex((e) => e.id === want);
     const sc = SCREENS.find((s) => `screen-${s.id}` === want);
@@ -134,6 +134,7 @@ export class OperatingTable {
     let ready;
     this._gateDone = new Promise((r) => { ready = r; });
     $('assemble').addEventListener('click', () => this.assemble());
+    this._gateLinkNote();                                   // at once: it needs only the link (it used to wait for the checks)
     try { await this._gateChecks(); } finally { ready(); }
   }
 
@@ -386,10 +387,9 @@ export class OperatingTable {
     $('scrStop').addEventListener('click', () => { this._scrAbort = true; });
     $('xsilClear').addEventListener('click', () => {
       this._clearScreenSilence();
-      if (this._liveSay && $('tstatus').textContent === this._liveSay && this._lastScreen) {
-        this._liveSay = this._liveText(this._lastScreen, null);
-        $('tstatus').textContent = this._liveSay;
-      }
+      if (!this._liveSay || $('tstatus').textContent !== this._liveSay) return;
+      if (this._lastScreen) { this._liveSay = this._liveText(this._lastScreen, null); $('tstatus').textContent = this._liveSay; }
+      else { $('tstatus').textContent = ''; this._liveSay = null; }   // a type silenced by a set-up link: that status no longer holds
     });
     this._initTypes();
     this._syncUI();
@@ -455,8 +455,10 @@ export class OperatingTable {
    * (a custom set-up used to copy a bare #table, which opened a silent brain). */
   _shareUrl() {
     const base = location.href.split('#')[0];
-    if (this.exp) return base + '#table/' + this.exp;
-    if (this._lastLink && this._lastLink.startsWith('screen-') && !this._xsilName) return base + '#table/' + this._lastLink;
+    // an experiment's or a screen's own link has no Watch in it: with one set, the link carries the whole set-up
+    const watch = this._typeOf($('watchType').value) !== null;
+    if (this.exp && !watch) return base + '#table/' + this.exp;
+    if (this._lastLink && this._lastLink.startsWith('screen-') && !this._xsilName && !watch) return base + '#table/' + this._lastLink;
     const q = this._setupParams();
     return q.toString() ? base + '#table/setup?' + q : base + '#table';
   }
@@ -486,6 +488,7 @@ export class OperatingTable {
     const m = this.meta;
     $('stripesAgain').hidden = true;
     this._clearScreenSilence();
+    this._lastScreen = null;                                // a type silenced from the link is not a screen's row
     const on = {};
     for (const s of (q.get('e') || '').split(',')) { const [k, hz] = s.split(':'); if (m.electrodes[k] && +hz > 0) on[k] = Math.min(+hz, 400); }
     for (const k of Object.keys(m.electrodes)) {
@@ -529,7 +532,8 @@ export class OperatingTable {
       this._activeExp(null);
       this._syncUI();
       this.setRunning(true);
-      $('tstatus').textContent = 'Set up from a link: the same inputs and cuts, from rest.';
+      this._liveSay = 'Set up from a link: the same inputs and cuts, from rest.';   // registered, so the next change clears it
+      $('tstatus').textContent = this._liveSay;
     };
     if (seed !== null) { $('tstatus').textContent = 'Rewiring 25,582,837 connections…'; setTimeout(done, 30); } else done();
   }
@@ -558,6 +562,9 @@ export class OperatingTable {
     if (!s.custom) {                                   // the three screens have links; a screen on your pick does not
       if (location.hash.startsWith('#table')) history.replaceState(null, '', `#table/screen-${id}`);
       this._lastLink = `screen-${id}`;
+    } else {                                           // (an earlier screen's link would send, or re-run, that screen)
+      this._lastLink = '';
+      if (location.hash.startsWith('#table') && location.hash !== '#table') history.replaceState(null, '', '#table');
     }
     const cands = candidates(this.brain, this.types.code, this.types.names,
       s.targetIdx || s.target.flatMap((k) => this.meta.readouts[k].idx), s.top);
@@ -889,6 +896,7 @@ export class OperatingTable {
     this.driveOn = false;
     this._applyDrive();                                     // the any-type electrode off (its name stays typed in)
     this._clearScreenSilence();
+    this._lastScreen = null;
     for (const k of Object.keys(m.electrodes)) { this.on[k] = 0; this.brain.setElectrode(k, 0); }
     this.on.stripes = 0;
     for (const k of Object.keys(m.silence)) this.brain.setSilenced(k, false);
@@ -906,7 +914,8 @@ export class OperatingTable {
       this._activeExp(null);
       this._syncUI();
       this.setRunning(true);
-      $('tstatus').textContent = 'All off: no inputs, no surgery, the real wiring.';
+      this._liveSay = 'All off: no inputs, no surgery, the real wiring.';   // registered, so the next change clears it
+      $('tstatus').textContent = this._liveSay;
     };
     if (this.brain.scrambleSeed !== null) { $('tstatus').textContent = 'Restoring the real wiring…'; setTimeout(done, 30); } else done();
   }
@@ -1067,7 +1076,7 @@ export class OperatingTable {
     // timed on the wall clock, not by readings: a slow card also reads back rarely
     const wallNow = performance.now();
     this._statsT0 = this._statsT0 || wallNow;
-    if (x > 0 && x < 0.7 * this.speed && this.running) this._slowSince = this._slowSince || wallNow;
+    if (x > 0 && x < 0.85 * this.speed && this.running) this._slowSince = this._slowSince || wallNow;
     else this._slowSince = 0;
     if (!this._slowNote && this._slowSince && wallNow - this._statsT0 > 5000 && wallNow - this._slowSince > 4000) {
       this._slowNote = true;
@@ -1093,6 +1102,12 @@ export class OperatingTable {
         pn.append(' ', btn);
       }
       pn.hidden = false;
+      // it slides in to its own height, in step with the lanes making room (a script animation: a CSS one replayed each
+      // time the view was shown again, and a fixed end height cut off a tall note on a small phone)
+      if (!this.reduced && pn.animate) {
+        pn.animate([{ maxHeight: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', marginBottom: '0px' },
+          { maxHeight: `${pn.offsetHeight}px`, opacity: 1 }], { duration: 400, easing: 'ease-out' });
+      }
     }
     else if (!persists && !pn.hidden) pn.hidden = true;
     pn.parentElement.classList.toggle('has-note', !pn.hidden);

@@ -33,7 +33,10 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+html { height: 100%; }
+/* min-height, not height: a body fixed at one window tall carried the sticky nav off the top of every long page
+   once you scrolled past that height */
+body { margin: 0; min-height: 100%; }
 /* the two glows sit on a fixed layer: as the body's own background they tiled once per window height and left a seam
    across long pages at every tile edge */
 body::before {
@@ -416,7 +419,7 @@ footer.foot a { color: var(--text-2); }
 /* no input on, and it keeps firing: why (the stripes start a circuit that keeps itself going) */
 .persist-note { margin: 0 14px 8px; padding: 8px 11px; border-radius: 8px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); background: rgba(127, 213, 155, 0.07); box-shadow: inset 2px 0 0 var(--go); }
 .texps { grid-area: exps; padding-bottom: 14px; }
-.table-hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(500px, 88%); text-align: center; font-size: 13px; line-height: 1.4; color: var(--text-2); background: rgba(6, 8, 11, 0.78); padding: 9px 13px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-2); pointer-events: none; }
+.table-hint { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); width: min(500px, 88%); text-align: center; font-size: 13px; line-height: 1.4; color: var(--text-2); background: rgba(6, 8, 11, 0.78); padding: 9px 13px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-2); pointer-events: none; }
 .stripes-again { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 7px 8px 7px 13px; border-radius: 10px; font-size: 13px; white-space: nowrap; color: var(--text-2); background: rgba(6, 8, 11, 0.82); box-shadow: inset 0 0 0 1px var(--line-2); }
 .stripes-again .btn { font-size: 12.5px; padding: 6px 11px; color: #0b1003; background: var(--volt); box-shadow: none; white-space: nowrap; }
 @media (max-width: 640px) { .stripes-again span { display: none; } }
@@ -425,6 +428,16 @@ footer.foot a { color: var(--text-2); }
 .table-hint .hint-go { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .table-hint .hint-go .btn { pointer-events: auto; font-size: 12.5px; padding: 6px 11px; }
 .table-hint .hint-go .btn[data-exp] { color: #0b1003; background: var(--volt); box-shadow: none; }
+/* a wide jar (a laptop's short window): the brain fills the jar's height and leaves its sides empty, so the hint and the
+   stripes prompt sit in the bottom-left corner, beside the brain, not over its lower half (at 1281x743 the hint covered
+   the nerve cord and met the credit). The brain is at most ~0.9 jar heights wide: the corner gets what is left of the half. */
+#tjarWrap .stage { container: tjar / size; }
+@container tjar (min-width: 700px) and (min-aspect-ratio: 23 / 10) {
+  #tableHint, #stripesAgain { left: 14px; bottom: 14px; transform: none; max-width: min(300px, calc(50cqw - 45cqh - 24px)); }
+  #tableHint { width: auto; text-align: left; }
+  #tableHint .hint-go { justify-content: flex-start; }
+  #stripesAgain { flex-wrap: wrap; row-gap: 8px; white-space: normal; }
+}
 
 .electrodes { display: flex; flex-direction: column; gap: 6px; padding: 8px 14px 12px; }
 .erow { display: grid; grid-template-columns: 40px minmax(0, 1fr) 104px 52px; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 10px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.2s, background 0.2s; }
@@ -505,11 +518,27 @@ footer.foot a { color: var(--text-2); }
 .etog[disabled] { opacity: 0.4; cursor: default; }
 .scope-stage { min-height: 280px; }
 .tscope.has-note .scope-stage { min-height: 218px; }
+/* the note slides in (table.js animates it to its own height) while the lanes make room over the same 0.4 s; they
+   jumped 89 px at once. Only on the way in: the transition belongs to the has-note state, so the note going away is
+   the single step it always was */
+.persist-note { overflow: hidden; }
+.tscope.has-note .scope-stage { transition: min-height 0.4s ease-out; }
+@media (prefers-reduced-motion: reduce) { .tscope.has-note .scope-stage { transition: none; } }
 @media (max-width: 640px) {
   .arow { grid-template-columns: 40px minmax(0, 1fr) 52px; }
   .arow .slabel, .arow .tinput { grid-column: 1 / -1; }
   .arow.watch { grid-template-columns: minmax(0, 1fr); }
   .anote { margin-left: 14px; }
+}
+/* a narrow controls column (a 1100 to 1250 px window): the Drive name gets its own line, the switch and rate go under it
+   (the name box was 66 px wide and cut its own example off) */
+.tcontrols { container: tctl / inline-size; }
+@media (min-width: 641px) {
+  @container tctl (max-width: 470px) {
+    .arow:not(.watch) { grid-template-columns: 84px 40px minmax(0, 1fr) 52px; row-gap: 8px; }
+    .arow:not(.watch) .tinput { grid-column: 2 / -1; }
+    .arow:not(.watch) .etog { grid-column: 2; }
+  }
 }
 
 /* the silencing screen */
@@ -574,7 +603,7 @@ footer.foot a { color: var(--text-2); }
 .to-live .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--volt); box-shadow: 0 0 8px var(--volt); animation: liveblink 2.2s ease-in-out infinite; }
 
 .gate-rec { position: relative; margin: 0; }
-.gate-rec video { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; background: #000; box-shadow: 0 0 0 1px var(--line-2), 0 24px 60px rgba(0, 0, 0, 0.5); }
+.gate-rec video { display: block; width: 100%; aspect-ratio: 1280 / 752;   /* the recording, cropped below the nav it showed then */ border-radius: 12px; background: #000; box-shadow: 0 0 0 1px var(--line-2), 0 24px 60px rgba(0, 0, 0, 0.5); }
 .gate-rec figcaption { margin-top: 10px; font-size: 12.5px; color: var(--text-3); }
 .gate-rec.no-gpu video { box-shadow: 0 0 0 1px var(--volt), 0 24px 60px rgba(0, 0, 0, 0.5); }
 @media (max-width: 1100px) { .tgate { grid-template-columns: minmax(0, 1fr); } }
@@ -621,4 +650,4 @@ footer.foot a { color: var(--text-2); }
 .doc-toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 18px; }
 .doc-toc button { font: inherit; font-size: 12.5px; color: var(--text-2); background: var(--panel); border: 0; border-radius: 999px; padding: 5px 11px; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
 @media (hover: hover) { .doc-toc button:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); } }
-.doc h2 { scroll-margin-top: 72px; }
+.doc h2, .view h1, .view [role="heading"] { scroll-margin-top: 72px; }   /* clear of the sticky nav (the skip link and "On this page" scroll here) */

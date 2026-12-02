@@ -28,6 +28,9 @@ export class Scope {
     this.canvas.width = Math.round(w * r); this.canvas.height = Math.round(h * r);
     this.dpr = r;
     this.dirty = true;
+    // repaint now: a resize clears the canvas after the frame's draw, so a resize on every frame (the lanes making room
+    // for a note) painted it blank until the size settled
+    this.draw();
   }
 
   /** counts: spikes per neuron in a window of `ms` brain milliseconds ending at brain time tMs. */

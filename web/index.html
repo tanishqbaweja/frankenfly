@@ -264,7 +264,7 @@
         <div class="panel-h" role="heading" aria-level="2">Any cell type <span class="sub" id="typeCount"></span></div>
         <div class="arow">
           <span class="slabel">Drive</span>
-          <input class="tinput" id="driveType" list="typeList" placeholder="a cell type, e.g. DNa02" autocomplete="off" spellcheck="false" aria-label="Cell type to drive">
+          <input class="tinput" id="driveType" list="typeList" placeholder="e.g. DNa02" autocomplete="off" spellcheck="false" aria-label="Cell type to drive">
           <button type="button" class="etog" id="driveTog" aria-pressed="false" aria-label="Drive this cell type: on or off" disabled><i></i></button>
           <input type="range" id="driveHz" min="0" max="200" step="5" value="100" aria-label="Drive rate in Hz">
           <output id="driveOut">100 Hz</output>
@@ -272,7 +272,7 @@
         <p class="anote" id="driveNote"></p>
         <div class="arow watch">
           <span class="slabel">Watch</span>
-          <input class="tinput" id="watchType" list="typeList" placeholder="a cell type to read out, e.g. MDN" autocomplete="off" spellcheck="false" aria-label="Cell type to watch">
+          <input class="tinput" id="watchType" list="typeList" placeholder="e.g. MDN" autocomplete="off" spellcheck="false" aria-label="Cell type to watch">
           <button class="btn small" id="screenPick" type="button" disabled title="Run the silencing screen on this cell type, with the inputs that are on now">Screen it</button>
         </div>
         <p class="anote" id="watchNote"></p>
@@ -326,7 +326,7 @@
     <div class="panel tscreen" id="tscreen">
       <div class="panel-h" role="heading" aria-level="2">Screen <span class="sub">which cells does it need? silence them one type at a time</span></div>
       <p class="scr-lede">Neuroscientists find a circuit's key cells by silencing them one kind at a time and watching what
-        breaks. Your graphics card can do that here in seconds. It reruns an experiment for each cell type with the
+        breaks. Your graphics card can do that here while you watch. It reruns an experiment for each cell type with the
         most synapses onto a read-out neuron, twice, with that type silenced, and ranks what happens. To screen any cell type, watch
         it under "Any cell type" and press Screen it: it runs with the inputs that are on.</p>
       <div class="scr-pick" id="scrPick"></div>
