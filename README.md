@@ -1,7 +1,8 @@
 # Frankenfly
 
-**A real fruit fly's whole brain, live in your browser, and stitched into a simulated body and a platformer level. Cut
-the wires our code plugs into it and see what is really alive.**
+**A real fruit fly's brain wiring, stitched into a simulated body and a platformer level. Replay its recorded runs and
+cut the wires our code plugs into it, then put the whole brain on the operating table, live in your browser. See what
+is really alive.**
 
 **Live app:** https://tanishqbaweja.github.io/frankenfly/ · **Five-minute tour:**
 https://tanishqbaweja.github.io/frankenfly/#tour · Kiroween 2026, Frankenstein category

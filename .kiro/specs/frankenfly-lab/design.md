@@ -1,27 +1,31 @@
 # Design: the Frankenfly Lab
 
 ## Overview
-The app is one static page (`web/index.html`) with three views: Lab, Evidence and How it works. The Lab holds:
+The app is one static page (`web/index.html`) with five views: the Lab, the Operating table, the tour, Evidence and
+How it works. This document began with the Lab (the first build). The Operating table's design is in the section "The
+Operating table (R9)" below.
+
+The Lab holds:
 - the **arena**, an iframe running the prior-work replay engine;
 - the **brain jar**, its own three.js canvas;
 - a **timeline** (canvas 2D);
-- the **switchboard**;
+- the **switchboard** (in `app.js`);
 - the **scoreboard**.
 
-The arena owns the clock; every other view follows it.
+The arena owns the clock; every other Lab view follows it.
 
 ```
-setups.json ─► data.js ─► app state {brain, walk, senses, runId, playing, speed}
+setups.json ─► data.js ─► app state {brain, walk, senses, run, playing, speed}   (app.js)
                                │
           ┌────────────────────┼───────────────────────────┐
           ▼                    ▼                           ▼
- switchboard.js         arena iframe (prior work)     scoreboard.js
- (controls, copy)       + embed.js bridge             (k/n rows, owners,
-          │              REPLAY.control / REPLAY.now   sources)
+ the switchboard        arena iframe (prior work)     scoreboard.js
+ (app.js: controls,     + embed.js bridge             (k/n rows, owners,
+  copy, end card)        REPLAY.control / REPLAY.now   sources)
           │                    │ sim clock t
           ▼                    ▼
-   cables.js ◄──── brainjar.js ◄── neuro.json (spikes, inputs, events)
-   (plug/cut)           timeline.js ◄─┘ (raster + markers, seeks the arena)
+ brainjar.js (our code's cables, plug/cut) ◄── neuro.json (spikes, inputs, events)
+ timeline.js ◄───────────────────────────────┘ (raster + markers, seeks the arena)
 ```
 
 ## Components
@@ -55,7 +59,7 @@ pixels and `timelineToSim(x, ...)` maps back. These are pure and property-tested
   - Each is quadric-decimated to about 12k faces, with per-vertex path distance from the soma.
   - A spike sends a bright front from the soma outward (shader uniform per neuron: the last spike time) and leaves a
     tint that decays.
-- **Cables** (`cables.js`): tubes along Catmull-Rom curves from the jar's rim to their targets.
+- **Cables** (in `brainjar.js`): tubes along Catmull-Rom curves from the jar's rim to their targets.
   - **Targets:** the danger cells (LC4/LPLC2, the optic-lobe/central-brain border), the mouthpart sugar cells (GNG)
     and the leg motor neurons (nerve cord).
   - **Look:** a hazard-stripe shader (amber/black).

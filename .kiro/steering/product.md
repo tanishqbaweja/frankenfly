@@ -6,7 +6,7 @@ inclusion: always
 
 ## One line
 A real fruit fly's brain wiring, stitched into a simulated body and a platformer level. Cut the wires our code plugs
-into it and see what is really alive.
+into it and see what is really alive, then run the whole brain live (no body) on the Operating table.
 
 ## The chimera (Kiroween 2026, Frankenstein category)
 Four parts that were never meant to meet, stitched into one browser app:
