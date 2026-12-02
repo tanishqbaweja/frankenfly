@@ -285,7 +285,8 @@ export class OperatingTable {
     document.querySelectorAll('#wiringSeg button').forEach((b) => b.addEventListener('click', () => this.setScramble(b.dataset.w === 'scrambled')));
     $('rescramble').addEventListener('click', () => this.setScramble(true, true));
     $('tPlay').addEventListener('click', () => this.setRunning(!this.running));
-    $('tReset').addEventListener('click', () => this.resetBrain());
+    $('tReset').addEventListener('click', () => this.restart());
+    $('tAllOff').addEventListener('click', () => this.allOff());
     $('tShare').addEventListener('click', async () => {
       const url = location.href;
       try { await navigator.clipboard.writeText(url); $('tstatus').textContent = `Link copied: ${url}`; }
@@ -474,9 +475,14 @@ export class OperatingTable {
     if (row) $('xsilName').textContent = `${row.name} (${row.cells.length} cell${row.cells.length > 1 ? 's' : ''})`;
     this.exp = null;
     document.querySelectorAll('#expGrid .exp').forEach((el) => el.classList.remove('active'));
+    if (!s.custom && location.hash.startsWith('#table')) {   // back on the screen's condition: Copy link sends the screen
+      history.replaceState(null, '', `#table/screen-${s.id}`);
+      this._lastLink = `screen-${s.id}`;
+    }
     this._syncUI();
     this.setRunning(true);
-    $('tstatus').textContent = row ? `Live: the ${s.targetLabel} with ${row.name} silenced` : `Live: the screen's experiment, nothing silenced`;
+    this._liveSay = row ? `Live: the ${s.targetLabel} with ${row.name} silenced` : `Live: the screen's experiment, nothing silenced`;
+    $('tstatus').textContent = this._liveSay;
     if (row) $('tjarWrap').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
   }
 
@@ -617,6 +623,45 @@ export class OperatingTable {
     this._freshCounters();
   }
 
+  /** Restart: the same inputs and surgery from rest. A one-second stripes playback that was part of it starts over. */
+  restart() {
+    if (!this.brain || this._screening) return;
+    const stripes = (this.on.stripes || 0) > 0 || !$('stripesAgain').hidden;
+    this.resetBrain();
+    if (stripes) this.replayStripes();
+    this.setRunning(true);
+  }
+
+  /** All off: no input, no surgery, the real wiring. With nothing driving it, this brain goes quiet. */
+  allOff() {
+    if (!this.brain || this._screening) return;
+    const m = this.meta;
+    $('stripesAgain').hidden = true;
+    if ($('stripesBar')) $('stripesBar').style.width = '0%';
+    this.driveOn = false;
+    this._applyDrive();                                     // the any-type electrode off (its name stays typed in)
+    this._clearScreenSilence();
+    for (const k of Object.keys(m.electrodes)) { this.on[k] = 0; this.brain.setElectrode(k, 0); }
+    this.on.stripes = 0;
+    for (const k of Object.keys(m.silence)) this.brain.setSilenced(k, false);
+    document.querySelectorAll('#disconnect input').forEach((c) => { c.checked = false; });
+    const done = () => {
+      this.brain.scrambleSeed = null;                       // one upload: snip() applies the wiring and the snips together
+      this.brain.snip('danger_gf', [...m.electrodes.danger_L.idx, ...m.electrodes.danger_R.idx], m.silence.GF.idx, false);
+      $('snipBox').checked = false;
+      $('snipCount').textContent = '';
+      document.querySelectorAll('#wiringSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.w === 'real')));
+      $('rescramble').hidden = true;
+      if (this.jar) this.jar.setLiveElectrodes(this.on);
+      this.resetBrain();
+      this._activeExp(null);
+      this._syncUI();
+      this.setRunning(true);
+      $('tstatus').textContent = 'All off: no inputs, no surgery, the real wiring.';
+    };
+    if (this.brain.scrambleSeed !== null) { $('tstatus').textContent = 'Restoring the real wiring…'; setTimeout(done, 30); } else done();
+  }
+
   _freshCounters() {
     this.gen++;
     this.simTarget = 0; this.lastChunk = 0; this.hist = []; this.pace = [];
@@ -666,6 +711,9 @@ export class OperatingTable {
 
   _activeExp(id) {
     this.exp = id;
+    // "Live: the screen's experiment…" stops being true as soon as the set-up changes
+    if (this._liveSay && $('tstatus').textContent === this._liveSay) $('tstatus').textContent = '';
+    this._liveSay = null;
     document.querySelectorAll('#expGrid .exp').forEach((el) => el.classList.toggle('active', el.dataset.id === id));
     // a set-up experiment gets its own link (#table/<id>), so a teacher can send a class straight to it
     this._lastLink = id || '';

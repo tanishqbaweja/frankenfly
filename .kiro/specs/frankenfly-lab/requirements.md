@@ -136,7 +136,7 @@ its neurons do with my own input and my own cuts.
    - scramble the wiring (keeping degrees);
    - snip the direct danger-to-escape connections;
    - disconnect cell types (Shiu's silencing);
-   - pause, reset and change the speed.
+   - pause, restart the same set-up from rest, switch every input and all surgery off at once, and change the speed.
 4. The system SHALL show live firing rates of the read-out neurons the runs used, and live activity of all 166,700
    neurons in the brain jar, colouring the cells our electrodes drive as ours.
 5. The engine SHALL be checked against the runs' simulator (`engine/sim/sim.py`) on the same random input, and the
