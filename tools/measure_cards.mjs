@@ -1,4 +1,4 @@
-// The Operating table's eight experiment cards, measured on the live engine: 4 seeds each, 1 s runs (1.5 s with the
+// The Operating table's eight experiment cards (and the stripes alone on scrambled wiring), measured on the live engine: 4 seeds each, 1 s runs (1.5 s with the
 // stripes, 2 s for bitter). It prints the read-out rates, the walking neurons' spikes and first spike, and when
 // network activity first passes 100,000 spikes/s (the bitter runaway). Every number on the cards comes from this.
 // Needs Playwright with WebGPU (npm i -D playwright, or PLAYWRIGHT_PATH). Run: npm run cards
@@ -41,6 +41,8 @@ try {
       { id: 'snip', on: { danger_L: 8 }, snip: true },
       { id: 'scramble', on: { sugar_mouth: 200 }, stripes: true, scramble: true },
       { id: 'bitter', on: { bitter: 200 } },
+      // not a card: backs "Scrambled: never" for the stripes alone (README, Devpost), which the scramble card measures with sugar on too
+      { id: 'stripes-scrambled', on: {}, stripes: true, scramble: true },
     ];
     const CH = 1.8;
     const out = [];

@@ -179,6 +179,15 @@ source}` and is rendered as two columns (real, scrambled). The changed row flash
 - **One graphics card, shared.**
   - The table's jar draws only while it is on screen, and drops to 30 fps if the brain falls behind real time.
   - The Lab's replay and loop sleep while another view is shown.
+- **Run controls.**
+  - Restart runs the same set-up from rest, and a stripes playback starts over.
+  - All off clears every input and all surgery.
+  - The stripes' end is judged by the chunk read back, not the chunks queued ahead, so the prompt agrees with the
+    clock.
+- **Layout.**
+  - The jar and its read-outs share one column. While the controls scroll, the column sticks inside a cell that ends
+    with its grid row, so every cut is seen next to its control.
+  - Below 1100 px the view is one column, with the read-outs right under the jar.
 
 ### Correctness properties (continued)
 | # | Property |
