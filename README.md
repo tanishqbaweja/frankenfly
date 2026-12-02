@@ -92,6 +92,9 @@ level, just the brain:
   - The tongue screen points to **GNG108** (2 cells: 66 to 16 Hz), and the walking screen to **CB0244** (2 cells: 15 to
     5 Hz).
   - "Watch" sets up any row live. All of it is the model's answer.
+  - **Screen it** runs the same screen on any cell type you watch, with the inputs you have on. Example: with looming
+    on the left, PVLP151 itself (baseline 16 Hz) loses most when our own input cells are silenced; next come PVLP122
+    and DNp04 (14 Hz each). If your pick does not fire under those inputs, the page says so instead of ranking zeros.
 - **Links.** Every experiment and screen has its own link (`#table/stripes`, `#table/screen-escape`, …). A teacher can
   send a class straight to one, and it runs as soon as the brain is assembled.
 
