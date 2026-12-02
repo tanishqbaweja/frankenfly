@@ -41,6 +41,9 @@ export class BrainJar {
   constructor(canvas, tagsEl, { reducedMotion = false } = {}) {
     this.canvas = canvas;
     this.tagsEl = tagsEl;
+    // visual annotations, hidden by opacity only: a screen reader listed every "firing" tag even with nothing firing
+    // (the read-outs' label and the announcements carry the same facts)
+    if (tagsEl) tagsEl.setAttribute('aria-hidden', 'true');
     this.reduced = reducedMotion;
     this.neuro = null;
     this.wires = { walk: 'plugged', senses: 'plugged' };

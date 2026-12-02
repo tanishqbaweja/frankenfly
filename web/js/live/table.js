@@ -4,6 +4,7 @@ import { Scope } from './scope.js';
 import { SpikeAudio } from './audio.js';
 import { bolts } from '../fx.js';
 import { SCREENS, candidates, setWiring, setCondition, runScreen } from './screen.js';
+import { announce, keyboardClick, focusQuietly, focusLostIn } from '../a11y.js';
 
 const CHUNK_MS = 1.8;
 const $ = (id) => document.getElementById(id);
@@ -197,6 +198,8 @@ export class OperatingTable {
       this._inert('.tcontrols, .texps, .tscreen', true);
       $('tableHint').hidden = true;
       $('tveil').hidden = false;
+      focusQuietly($('tveilMsg'));
+      announce('Assembling the brain. This takes up to a minute the first time.');
       this.scope._resize();
       $('tveilSub').textContent = `${this.meta.n.toLocaleString('en-US')} neurons · ${this.meta.nnz.toLocaleString('en-US')} connections`;
       msg('Assembling the brain', 0.02);
@@ -232,7 +235,12 @@ export class OperatingTable {
       if (this.jar) this.jar.endAssembly();
       this._syncUI();
       this.setRunning(true);
+      announce('The brain is assembled: all 166,700 neurons, live. Switch an electrode on, or set up an experiment.');
       const want = location.hash.split('/')[1] || '';
+      if (focusLostIn($('view-table')) || document.activeElement === $('tveilMsg')) {
+        // no link to follow: the "nothing fires" hint shows at once, its first experiment focused; else the run button
+        if (!want) { $('tableHint').hidden = false; focusQuietly($('tableHint').querySelector('[data-exp]')); } else focusQuietly($('tPlay'));
+      }
       this._lastLink = want;
       if (EXPERIMENTS.some((e) => e.id === want)) this.runExperiment(want);
       else if (want.startsWith('screen-') && this.types) this.runScreen(want.slice(7));
@@ -292,7 +300,10 @@ export class OperatingTable {
     $('electrodes').innerHTML = eh + sh;
     // the quiet-brain hint offers a first experiment and the way down to all of them
     $('tableHint').querySelector('[data-exp]').addEventListener('click', (ev) => this.runExperiment(ev.currentTarget.dataset.exp));
-    $('hintExps').addEventListener('click', () => document.querySelector('.texps').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' }));
+    $('hintExps').addEventListener('click', () => {
+      document.querySelector('.texps').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
+      focusQuietly(document.querySelector('.texps [role="heading"]'));
+    });
     $('stripesAgainBtn').addEventListener('click', () => this.replayStripes());
     const srow = $('electrodes').querySelector('.erow.stripes');
     if (srow) srow.querySelector('.etog').addEventListener('click', () => this.setStripes(!((this.on.stripes || 0) > 0)));
@@ -302,7 +313,7 @@ export class OperatingTable {
       rng.addEventListener('input', () => { out.textContent = `${rng.value} Hz`; if ((this.on[k] || 0) > 0) this.setElectrode(k, +rng.value); });
     });
     $('disconnect').innerHTML = Object.entries(DISCONNECT).filter(([k]) => m.silence[k]).map(([k, label]) =>
-      `<label class="chk"><input type="checkbox" data-key="${k}"><span>${label}</span></label>`).join('');
+      `<label class="chk"><input type="checkbox" data-key="${k}" aria-label="Disconnect: ${label}"><span>${label}</span></label>`).join('');
     $('disconnect').querySelectorAll('input').forEach((c) => c.addEventListener('change', () => {
       this.brain.setSilenced(c.dataset.key, c.checked); this._activeExp(null); this._markDisconnected();
     }));
@@ -345,7 +356,7 @@ export class OperatingTable {
     $('expGrid').innerHTML = EXPERIMENTS.map((x, i) => `<article class="exp" data-id="${x.id}">
       <header><span class="n">${i + 1}</span><h3>${x.title}</h3></header>
       <p class="what">${x.what}</p><p class="watch"><b>Watch:</b> ${x.watch}</p>
-      <button type="button" class="btn">Set it up</button></article>`).join('');
+      <button type="button" class="btn" aria-label="Set up experiment ${i + 1}: ${x.title}">Set it up</button></article>`).join('');
     $('expGrid').querySelectorAll('.exp').forEach((el) => el.querySelector('button').addEventListener('click', () => this.runExperiment(el.dataset.id)));
     // Listen: the read-out lanes, as an electrophysiology rig's audio monitor
     $('tListen').innerHTML = '<option value="">off</option>'
@@ -381,6 +392,24 @@ export class OperatingTable {
     });
     this._initTypes();
     this._syncUI();
+  }
+
+  /** Screen readers: the read-outs' canvas label carries the current rates (every 2 s, not spoken by itself), and an
+   * experiment's rates are said once, 1.5 s of brain time after it is set up. */
+  _sayReadouts(tMs) {
+    const lanes = this.scope.channels.filter((c) => c.key !== 'custom' || c.idx.length);
+    const rate = (c) => `${c.label} ${Math.round(this.scope.current(c.key))} hertz`;
+    const now = performance.now();
+    if (!this._labelT || now - this._labelT > 2000) {
+      this._labelT = now;
+      $('scope').setAttribute('aria-label', `Live firing rates, per second of brain time: ${lanes.map(rate).join(', ')}.`);
+    }
+    if (this._sayRatesAt !== null && this._sayRatesAt !== undefined && tMs >= this._sayRatesAt) {
+      this._sayRatesAt = null;
+      const firing = lanes.filter((c) => this.scope.current(c.key) >= 1);
+      const quiet = lanes.length - firing.length;
+      announce(`${this._sayTitle}, after ${(tMs / 1000).toFixed(1)} s: ${firing.length ? firing.map(rate).join(', ') : 'no read-out fires'}${firing.length && quiet ? `; the other ${quiet === 1 ? 'one is' : `${quiet} are`} silent` : ''}.`);
+    }
   }
 
   /** The read-outs' rates in the strip at the bottom of a phone or tablet screen, while their panel is out of view. */
@@ -523,7 +552,8 @@ export class OperatingTable {
     // screen that runs, its progress and its ranked results are then seen together
     // (.screening reserves room for the results below, or the page would end too soon to bring the cards up)
     const pt = $('scrPick').getBoundingClientRect().top;
-    if (pt < 56 || pt > innerHeight * 0.3) $('scrPick').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
+    if (!keyboardClick() && (pt < 56 || pt > innerHeight * 0.3)) $('scrPick').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
+    announce(`Running the screen: ${s.title}. Its result is read out when it ends.`);
     if (!s.custom) {                                   // the three screens have links; a screen on your pick does not
       if (location.hash.startsWith('#table')) history.replaceState(null, '', `#table/screen-${id}`);
       this._lastLink = `screen-${id}`;
@@ -569,6 +599,8 @@ export class OperatingTable {
       document.querySelectorAll('#scrPick .scr-card').forEach((b) => { b.disabled = false; });
       this._renderScreen(s, base, rows);
       this._watchScreenRow(s, null);                     // back to the screen's own condition, live
+      const take = document.querySelector('#scrOut .scr-take');
+      announce(`${$('scrMsg').textContent}. ${take ? take.textContent : ''}`);
     }
   }
 
@@ -650,7 +682,8 @@ export class OperatingTable {
     this._markDisconnected();
     this._liveSay = this._liveText(s, row);
     $('tstatus').textContent = this._liveSay;
-    if (row) $('tjarWrap').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
+    if (row && !keyboardClick()) $('tjarWrap').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
+    if (row) announce(`${this._liveSay}.`);
   }
 
   // ---------- any cell type ----------
@@ -801,6 +834,7 @@ export class OperatingTable {
     $('snipCount').textContent = on ? `${cut} cut` : '';
     $('snipBox').checked = on;
     this._activeExp(null);
+    announce(on ? `${cut} direct connections from the danger cells to the escape neurons cut.` : 'The snipped connections are back.');
   }
 
   setScramble(on, reroll = false) {
@@ -924,7 +958,10 @@ export class OperatingTable {
     if (scr || this.brain.scrambleSeed !== null) { $('tstatus').textContent = scr ? 'Rewiring 25,582,837 connections…' : 'Restoring the real wiring…'; setTimeout(fresh, 30); } else fresh();
     // the cards sit below the jar: bring the jar and its read-outs back into view whenever the jar's top is off screen
     const jt = $('tjarWrap').getBoundingClientRect().top;
-    if (jt < 0 || jt > innerHeight * 0.6) $('tjarWrap').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
+    if (!keyboardClick() && (jt < 0 || jt > innerHeight * 0.6)) $('tjarWrap').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
+    announce(`Set up: ${x.title}. The read-outs are read out after a second and a half.`);
+    this._sayRatesAt = 1500; this._sayTitle = x.title;
+    if (focusLostIn($('view-table'))) focusQuietly($('scope'));   // "Try: looming" hid itself: focus goes to the read-outs
   }
 
   _activeExp(id) {
@@ -1044,6 +1081,7 @@ export class OperatingTable {
     else if (!persists && !pn.hidden) pn.hidden = true;
     pn.parentElement.classList.toggle('has-note', !pn.hidden);
     this._miniReadouts();
+    this._sayReadouts(tMs);
     const fmt = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)} M` : v >= 1e4 ? `${Math.round(v / 1e3)} k` : `${Math.round(v)}`;
     $('tstats').innerHTML = `<span><b>${(tMs / 1000).toFixed(2)} s</b> brain time</span>`
       + `<span><b>${x ? x.toFixed(2) : '0'}×</b> real time</span>`

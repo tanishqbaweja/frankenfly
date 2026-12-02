@@ -117,3 +117,11 @@
     - On the live table a tap on a control showed nothing: the read-outs were 1,000 to 2,000 px away. Their rates are now pinned to the bottom of the screen while their panel is out of view, disconnected lanes struck through.
     - Finger-sized controls (22 px boxes in 38 px rows, 52x30 switches, a 36 px Listen menu), smaller jar tags, the WALK-cut tag gone at once when WALK is plugged, Evidence's colour key before its table, hover looks only where there is hover, a dimmer poster behind the intro, and a one-line coin-counter aside.
     _Requirements: R1.2, R9.4_
+  - [x] 9.18 A fifth cold review, for keyboard-only and screen-reader use (the Impact criterion asks "how accessible"), found nine problems. Fixed and checked with the keyboard alone and an accessibility snapshot:
+    - The read-outs were canvas only: a screen-reader user could run every experiment and never learn its result. The canvas label now carries the current rates, and an experiment's rates are said once, 1.5 s in ("Looming on the left, after 1.6 s: Escape neuron, left 78 hertz, Escape neuron, right 35 hertz; the other 3 are silent").
+    - Focus fell to the page whenever the pressed control hid itself (Reanimate, Assemble, an end card's Next, "Try: looming") or the view changed. It now moves to the new content: the player, the assembly message, the first experiment, the read-outs, the view. The end card is said and its Next focused.
+    - The whole scoreboard was a live region (378 words per switch); only its verdict is now. One polite announcer says results: a run starting and ending, the assembly, an experiment, the snip, a screen's finding.
+    - The jar's "firing" tags sat in the accessibility tree even with nothing firing; the tag layer is hidden from it.
+    - A keyboard press no longer scrolls its control away; the result is said instead.
+    - Panel titles are headings (15 on the table), a skip link leads to the view's first heading, controls name their action ("Snip ...", "Disconnect: ...", "Set up experiment 1: ...", the tour's "Open it: <step>"), and Evidence's rows have row headers and say which number is the real and which the scrambled wiring.
+    Lighthouse accessibility stays at 100 on the Lab, Evidence and the table. _Requirements: R1.2, R9.4_

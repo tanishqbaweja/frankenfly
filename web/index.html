@@ -34,6 +34,7 @@
 <link rel="modulepreload" href="vendor/three-0.170.0/build/three.module.js">
 </head>
 <body>
+<a class="skip-link" href="#" id="skipLink">Skip to content</a>
 <header class="top">
   <a class="logo" href="#lab" aria-label="Frankenfly home">
     <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#c6ff4a" stroke-width="2"/><path d="M9 13h14M9 19h14M12 10v6M16 10v6M20 10v6M12 16v6M16 16v6M20 16v6" stroke="#ffb020" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -102,7 +103,7 @@
   </div>
 
   <div class="panel jar-wrap" id="jarWrap">
-    <div class="panel-h">Brain jar <span class="sub" id="jarSub">the MaleCNS map</span></div>
+    <div class="panel-h" role="heading" aria-level="2">Brain jar <span class="sub" id="jarSub">the MaleCNS map</span></div>
     <div class="jar-legend" aria-hidden="true">
       <div style="color:var(--jump)"><i style="background:var(--jump)"></i>escape neuron (GF)</div>
       <div style="color:var(--go)"><i style="background:var(--go)"></i>walking neurons (DNg100)</div>
@@ -118,12 +119,12 @@
   </div>
 
   <div class="panel timeline-wrap">
-    <div class="panel-h">Timeline <span class="sub">its neurons' spikes and our code's inputs · click to seek</span></div>
-    <div class="stage tl"><canvas id="timeline" aria-label="Spike raster and events; click to seek"></canvas></div>
+    <div class="panel-h" role="heading" aria-level="2">Timeline <span class="sub">its neurons' spikes and our code's inputs · click to seek</span></div>
+    <div class="stage tl"><canvas id="timeline" aria-label="Spike raster and events; click to seek, or use Next event below to jump from event to event"></canvas></div>
   </div>
 
   <div class="panel switch" id="switchboard">
-    <div class="panel-h">Switchboard <span class="sub">pick a brain, cut our wires</span></div>
+    <div class="panel-h" role="heading" aria-level="2">Switchboard <span class="sub">pick a brain, cut our wires</span></div>
     <div class="rows">
       <div class="sw">
         <div class="sw-name">BRAIN<small>which wiring</small></div>
@@ -167,9 +168,9 @@
     </div>
   </div>
 
-  <div class="panel score" id="scoreboard" aria-live="polite">
-    <div class="panel-h">Scoreboard <span class="sub" id="scoreSub"></span></div>
-    <div class="verdict" id="verdict"></div>
+  <div class="panel score" id="scoreboard">
+    <div class="panel-h" role="heading" aria-level="2">Scoreboard <span class="sub" id="scoreSub"></span></div>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
     <div class="grid" id="scoreGrid"></div>
     <div class="foot">
       <span><span class="chip fly">fly</span> its own simulated neurons</span>
@@ -217,7 +218,7 @@
          fills the grid row, and the column stays in view inside it while the controls scroll -->
     <div class="tleft-cell"><div class="tleft">
       <div class="panel tjar-wrap" id="tjarWrap">
-        <div class="panel-h">Brain jar <span class="sub" id="tjarSub">all 166,700 neurons, live</span></div>
+        <div class="panel-h" role="heading" aria-level="2">Brain jar <span class="sub" id="tjarSub">all 166,700 neurons, live</span></div>
         <div class="jar-legend" aria-hidden="true">
           <div style="color:var(--jump)"><i style="background:var(--jump)"></i>escape neurons (GF)</div>
           <div style="color:var(--go)"><i style="background:var(--go)"></i>walking neurons (DNg100)</div>
@@ -244,21 +245,21 @@
       </div>
 
       <div class="panel tscope">
-        <div class="panel-h">Read-outs <span class="sub">the neurons the recorded runs read, live</span>
+        <div class="panel-h" role="heading" aria-level="2">Read-outs <span class="sub">the neurons the recorded runs read, live</span>
           <label class="listen" title="An audio monitor, as on an electrophysiology rig: one click per spike of that read-out. Spikes are read back in short windows, so the clicks inside a window are spread at random: the rate you hear is the model's, the exact click times are not.">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" fill="currentColor"/></svg>Listen
             <select id="tListen" aria-label="Listen to a read-out: one click per spike"><option value="">off</option></select></label></div>
         <p class="persist-note" id="persistNote" role="status" hidden></p>
-        <div class="stage scope-stage"><canvas id="scope" aria-label="Live firing rates of the read-out neurons" role="img"></canvas></div>
+        <div class="stage scope-stage"><canvas id="scope" aria-label="Live firing rates of the read-out neurons" role="img" tabindex="0"></canvas></div>
         <div class="tstats mono" id="tstats"></div>
       </div>
     </div></div>
 
     <div class="panel tcontrols">
-      <div class="panel-h">Electrodes <span class="sub">our input: random spikes at the rate you set</span></div>
+      <div class="panel-h" role="heading" aria-level="2">Electrodes <span class="sub">our input: random spikes at the rate you set</span></div>
       <div class="electrodes" id="electrodes"></div>
       <div class="anytype" id="anyType" hidden>
-        <div class="panel-h">Any cell type <span class="sub" id="typeCount"></span></div>
+        <div class="panel-h" role="heading" aria-level="2">Any cell type <span class="sub" id="typeCount"></span></div>
         <div class="arow">
           <span class="slabel">Drive</span>
           <input class="tinput" id="driveType" list="typeList" placeholder="a cell type, e.g. DNa02" autocomplete="off" spellcheck="false" aria-label="Cell type to drive">
@@ -276,7 +277,7 @@
         <p class="snote anote-wide">What happens here is the model's answer to your input. We have not checked these one by one.</p>
         <datalist id="typeList"></datalist>
       </div>
-      <div class="panel-h">Surgery <span class="sub">change the brain while it runs</span></div>
+      <div class="panel-h" role="heading" aria-level="2">Surgery <span class="sub">change the brain while it runs</span></div>
       <div class="surgery">
         <div class="srow"><span class="slabel">Wiring</span>
           <div class="knife" id="wiringSeg" role="group" aria-label="Wiring">
@@ -286,7 +287,7 @@
           <button type="button" class="btn small" id="rescramble" hidden>New shuffle</button>
         </div>
         <div class="srow"><span class="slabel">Snip</span>
-          <label class="chk"><input type="checkbox" id="snipBox"><span>Every direct connection from the danger cells to the escape neurons</span></label>
+          <label class="chk"><input type="checkbox" id="snipBox" aria-label="Snip every direct connection from the danger cells to the escape neurons"><span>Every direct connection from the danger cells to the escape neurons</span></label>
           <span class="snip-count mono" id="snipCount"></span>
         </div>
         <div class="srow stack"><span class="slabel">Disconnect</span>
@@ -311,7 +312,7 @@
     </div>
 
     <div class="panel texps">
-      <div class="panel-h">Experiments <span class="sub">set one up, then watch the read-outs and the jar</span></div>
+      <div class="panel-h" role="heading" aria-level="2">Experiments <span class="sub">set one up, then watch the read-outs and the jar</span></div>
       <div class="exp-grid" id="expGrid"></div>
       <p class="exp-note">The numbers on these cards come from four runs of each experiment in this engine (1 s each,
         1.5 s with the stripes, 2 s for bitter), each with different random input (<code>npm run cards</code> re-measures them).
@@ -320,7 +321,7 @@
     </div>
 
     <div class="panel tscreen" id="tscreen">
-      <div class="panel-h">Screen <span class="sub">which cells does it need? silence them one type at a time</span></div>
+      <div class="panel-h" role="heading" aria-level="2">Screen <span class="sub">which cells does it need? silence them one type at a time</span></div>
       <p class="scr-lede">Neuroscientists find a circuit's key cells by silencing them one kind at a time and watching what
         breaks. Your graphics card can do that here in seconds. It reruns an experiment once for each cell type with the
         most synapses onto a read-out neuron, with that type silenced, and ranks what happens. To screen any cell type, watch
@@ -531,5 +532,6 @@
 <footer class="foot">Frankenfly · a real fly's wiring, simulated · no living fly was involved · <a data-repo="" href="#">source</a></footer>
 <div class="toast" id="toast" role="alert" hidden><span id="toastMsg"></span><button class="btn" id="toastRetry" type="button">Retry</button></div>
 <script type="module" src="js/app.js"></script>
+<div id="srAnnounce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

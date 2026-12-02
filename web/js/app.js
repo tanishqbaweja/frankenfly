@@ -5,6 +5,7 @@ import { Timeline } from './timeline.js';
 import { renderScoreboard, changedKeys, verdict } from './scoreboard.js';
 import { bolts } from './fx.js';
 import { formatKN, escapeHTML, ownerChip } from './format.js';
+import { announce, keyboardClick, focusQuietly, focusLostIn } from './a11y.js';
 
 const REPO_URL = 'https://github.com/tanishqbaweja/frankenfly';
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,7 +42,12 @@ function showView() {
   if (arena) arena.sleep(view !== 'lab');   // a hidden replay kept drawing and slowed the live brain's screen 50-fold
   if (view === 'lab' && state.started && arena && arena.ready && arena.now() && !arena.now().ended) { /* stay paused */ }
   window.scrollTo(0, 0);
+  // keyboard and screen reader: a nav link or a link into a view leaves focus behind (in the nav, or on a link that is
+  // now hidden); move it to the view, which a screen reader then names
+  const sec = $(`view-${view}`);
+  if (viewsBooted && !sec.contains(document.activeElement)) focusQuietly(sec);
 }
+let viewsBooted = false;
 
 /** Reads #lab/brain-x/walk-y/senses-z into the state; returns true when the link ends in /go (reanimate at once). */
 function readHash() {
@@ -120,9 +126,11 @@ async function reanimate() {
   state.started = true;
   $('intro').hidden = true;
   $('endCard').hidden = true;
-  // Reanimate from the switchboard below: bring the arena back into view for the replay
+  // Reanimate from the switchboard below: bring the arena back into view for the replay (not for a keyboard press: the
+  // pressed control keeps its place, and the run is announced instead)
   const at = $('arenaFrame').getBoundingClientRect().top;
-  if (at < 0 || at > innerHeight * 0.6) $('arenaFrame').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  if (!keyboardClick() && (at < 0 || at > innerHeight * 0.6)) $('arenaFrame').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  if (focusLostIn($('view-lab')) || document.activeElement === $('reanimateIntro')) focusQuietly($('playBtn'));
   const poster = $('poster'); if (poster) poster.hidden = true;
   $('reanimate').classList.remove('pulse');
   $('loading').hidden = false;
@@ -141,6 +149,8 @@ async function reanimate() {
     $('loading').hidden = true;
     setPlayerEnabled(true);
     arena.play();
+    announce(`Playing a recorded run: ${sel.brain === 'real' ? 'real' : 'scrambled'} wiring, WALK ${state.walk}, SENSES ${state.senses}. Its result is read out when it ends.`);
+    if (focusLostIn($('view-lab'))) focusQuietly($('playBtn'));
   } catch (e) {
     if (e.message === 'superseded') return;
     $('loading').hidden = true;
@@ -211,6 +221,10 @@ function showEndCard() {
   if (matchMedia('(max-width: 640px)').matches) { if (card.parentElement === frame) frame.after(card); }
   else if (card.parentElement !== frame) frame.append(card);
   card.hidden = false;
+  // the result, said once (a status filled while hidden is announced unreliably), and the next step in reach: focus
+  // moves to Next when it was on the replay's controls or lost (it took 7 Shift+Tab from "Next event")
+  announce(`Run ended. ${$('endVerdict').textContent} ${label}.`);
+  if (focusLostIn($('view-lab')) || $('player').contains(document.activeElement)) focusQuietly($('endNext'));
 }
 
 // slow-GPU guard: if playback runs under ~30 fps for two seconds, switch once to the light look (no post passes)
@@ -288,9 +302,9 @@ async function renderEvidence() {
       if (!r) return `<td class="num na"${lab} style="color:var(--text-3)">n/a</td>`;
       const real = formatKN(r.real), scr = formatKN(r.scrambled);
       if (!real && !scr) return `<td${lab}>${escapeHTML(r.why_real || 'n/a')}</td>`;
-      return `<td class="num"${lab}><span class="real" style="color:var(--go)">${real || '–'}</span> · <span style="color:var(--stop)">${scr || '–'}</span></td>`;
+      return `<td class="num"${lab}><span class="real" style="color:var(--go)">${real || '–'}</span><span class="sr-only"> real wiring,</span> · <span style="color:var(--stop)">${scr || '–'}</span><span class="sr-only"> scrambled wiring</span></td>`;
     }).join('');
-    return `<tr><td><b>WALK ${s.walk}<br>SENSES ${s.senses}</b><br><small style="color:var(--text-3)">${escapeHTML(s.source)}</small></td>${cells}</tr>`;
+    return `<tr><th scope="row"><b>WALK ${s.walk}<br>SENSES ${s.senses}</b><br><small style="color:var(--text-3)">${escapeHTML(s.source)}</small></th>${cells}</tr>`;
   }).join('');
   // the colour key first: on a phone the table becomes 1,500 px of cards, and the key used to come after them
   $('evidenceTable').innerHTML = `<p style="font-size:12.5px;margin:0 0 8px"><span style="color:var(--go)">real wiring</span> · <span style="color:var(--stop)">scrambled wiring</span>, k/n over 16 flies each</p>
@@ -417,7 +431,21 @@ async function boot() {
   wirePlayer();
   $('reanimate').addEventListener('click', reanimate);
   $('reanimateIntro').addEventListener('click', reanimate);
+  // keyboard: the skip link goes to the current view's first heading
+  $('skipLink').addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const sec = $(`view-${currentView()}`);
+    const h = [...sec.querySelectorAll('h1, [role="heading"]')].find((x) => x.offsetParent);
+    focusQuietly(h || sec);
+    (h || sec).scrollIntoView({ block: 'start' });
+  });
+  // the tour's buttons say which step they open (four "Open it" links read alike)
+  document.querySelectorAll('#view-tour li').forEach((li) => {
+    const h = li.querySelector('h2');
+    if (h) li.querySelectorAll('a.btn').forEach((a) => a.setAttribute('aria-label', `${a.textContent.trim()}: ${h.textContent.trim()}`));
+  });
   showView();
+  viewsBooted = true;
   requestAnimationFrame(tick);
   if (goAtBoot) applyLabLink(true);
   // the Lab's brain jar loads when the Lab is first on screen: a visitor who arrives on the Operating table should not
