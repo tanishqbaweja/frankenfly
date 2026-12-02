@@ -756,7 +756,8 @@ export class OperatingTable {
     this.lastChunk = r.chunk;
     if (ms <= 0) return;
     const tMs = r.chunk * CHUNK_MS;
-    if ((this.on.stripes || 0) > 0) this._stripesTick();
+    // the stripes just ended at this read-back: the stats line shows that moment, not a time up to 250 ms old
+    if ((this.on.stripes || 0) > 0 && this._stripesTick(r.chunk)) this._statT = 0;
     this.scope.push(tMs, r.counts, ms);
     if (this._listen) {                                 // the audio monitor: one click per spike of that lane
       const lane = this.scope.channels.find((c) => c.key === this._listen);
@@ -773,17 +774,20 @@ export class OperatingTable {
     if (!this._statT || performance.now() - this._statT > 250) { this._statT = performance.now(); this._stats(tMs); }
   }
 
-  _stripesTick() {
-    const p = this.brain.stripesProgress(), bar = $('stripesBar');
+  /** The stripes' progress at the chunk just read back: what the read-outs show, not the chunks queued up to 72 ms
+   * ahead (judged by those, "the 1 s of stripes is over" appeared at 0.87 s on the clock). True when they just ended. */
+  _stripesTick(chunk) {
+    const p = this.brain.stripesProgress(chunk), bar = $('stripesBar');
     if (p === null) {                                  // the second of recorded input is over
       this.on.stripes = 0;
       if (bar) bar.style.width = '0%';
       if (this.jar) this.jar.setLiveElectrodes(this.on);
       this._syncUI();
       $('stripesAgain').hidden = false;               // a one-second event is easy to miss: offer it again
-      return;
+      return true;
     }
     if (bar) bar.style.width = `${(p * 100).toFixed(1)}%`;
+    return false;
   }
 
   _stats(tMs) {

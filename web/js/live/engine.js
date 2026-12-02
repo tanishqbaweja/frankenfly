@@ -286,10 +286,11 @@ export class LiveBrain {
     this._play = on ? this.chunks : null;
   }
 
-  /** How far the stripes have played (0..1), or null when they are not playing. */
-  stripesProgress() {
+  /** How far the stripes have played (0..1) by chunk `at` (default: every chunk submitted so far), or null when they
+   * are not playing or are over. */
+  stripesProgress(at = this.chunks) {
     if (this._play === null || this._play === undefined || !this.stripes) return null;
-    const f = (this.chunks - this._play) / this.stripes.frames;
+    const f = (at - this._play) / this.stripes.frames;
     return f >= 1 ? null : Math.max(0, f);
   }
 
