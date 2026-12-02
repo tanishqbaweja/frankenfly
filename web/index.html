@@ -304,7 +304,8 @@
       <div class="panel-h">Experiments <span class="sub">set one up, then watch the read-outs and the jar</span></div>
       <div class="exp-grid" id="expGrid"></div>
       <p class="exp-note">The numbers on these cards come from four runs of each experiment in this engine (1 s each,
-        1.5 s with the stripes, 2 s for bitter), each with different random input. Your run will differ a little.
+        1.5 s with the stripes, 2 s for bitter), each with different random input (<code>npm run cards</code> re-measures them).
+        Your run will differ a little.
         The brain alone: no body, no level, and no learning.</p>
     </div>
 
@@ -429,8 +430,8 @@
   <h2>Check it yourself</h2>
   <p>Every number on this page is recomputed by the checks in the repository. <code>npm run check</code> runs the
     honesty lint, the data validation (it recomputes all 52 scoreboard numbers from the per-fly records), a syntax check
-    and the property tests. <code>npm run judge</code> walks the whole app on the live site, and <code>npm run perf</code>
-    times it on a throttled connection. See the <a data-repo="README.md#checks" href="#">list of checks</a>.</p>
+    and the property tests. <code>npm run judge</code> walks the whole app on the live site, <code>npm run perf</code>
+    times it on a throttled connection, and <code>npm run cards</code> re-measures the experiment cards on the live engine. See the <a data-repo="README.md#checks" href="#">list of checks</a>.</p>
 </section>
 
 <!-- ============================== HOW IT WORKS ============================== -->

@@ -15,7 +15,8 @@
     "qa": "node tools/qa_screens.mjs",
     "syntax": "node tools/check_syntax.mjs",
     "perf": "node tools/perf_pass.mjs",
-    "judge": "node tools/judge_path.mjs"
+    "judge": "node tools/judge_path.mjs",
+    "cards": "node tools/measure_cards.mjs"
   },
   "devDependencies": {
     "fast-check": "^3.23.2"
