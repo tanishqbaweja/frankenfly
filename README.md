@@ -83,10 +83,10 @@ level, just the brain:
   - *Snip* the direct connections from the danger cells to the escape neurons.
   - *Disconnect* a cell type: Shiu et al.'s silencing, where the cells still fire but reach no one.
 - **The jar.** Every flash in it is a real simulated spike. Cells our electrodes drive glow amber.
-- **Any cell type.** Drive any of MaleCNS's 11,751 named cell types at any rate, or add any type as a read-out lane.
+- **Any cell type.** Drive any of MaleCNS's 11,751 named cell types at up to 200 Hz, or add any type as a read-out lane.
   This is open territory: the result is the model's answer, and we have not checked those one by one.
 - **The silencing screen.** This is how neuroscientists find a circuit's key cells: silence each candidate, one kind at
-  a time, and watch what breaks. The page reruns an experiment once for each of the 30 or 40 cell types with the most
+  a time, and watch what breaks. The page reruns an experiment twice for each of the 30 or 40 cell types with the most
   synapses onto a read-out neuron, with that type silenced, then ranks the effect. It takes about 20 s on a laptop GPU.
   - In our runs, with the direct danger-to-escape connections snipped, silencing **PVLP151** (4 cells) cut the right
     escape neuron from 44 to 20 Hz. That is a relay on its backup route.
@@ -102,18 +102,19 @@ level, just the brain:
   shuffle), and the link rebuilds it from rest.
 
 Eight experiments are one click away. Each was measured beforehand, 4 runs each (1 s, 1.5 s with the stripes, 2 s for
-bitter; `npm run cards` re-measures them):
+bitter, 6 s for what outlives the stripes; `npm run cards` re-measures them, and its last run is in
+[`engine/live_cards.jsonl`](engine/live_cards.jsonl)):
 
 | Experiment | What happens |
 |---|---|
 | Sugar on the mouthparts, 200 Hz (our coin rule's input) | Tongue neuron about 77 Hz |
 | Moving stripes (the recorded eye-model input) | The walking neurons switch on, first spike at 180 to 373 ms (4 of 4). When the stripes end they keep firing at about 20 Hz (4 of 4): the stripes also start the head-direction cells (EPG, PEN, Delta7), which in this model keep themselves going |
-| Stripes and sugar together | Tongue neuron about 80 Hz; the walking neurons never switch on (4 of 4) |
+| Stripes and sugar together | Tongue neuron about 80 Hz; the walking neurons never switch on while the sugar is on (4 of 4) |
 | The same, with the two stop-signal candidates disconnected | The walking neurons still stay off (no spikes in 3 of 4 runs, 2 stray spikes in the fourth): those two cells are not what keeps it still |
 | Looming on the left, 8 Hz | Escape neurons about 75 Hz (left) and 46 Hz (right) |
 | The same, with all 311 direct danger-to-escape connections snipped | Left drops to about 7 Hz; right stays at about 43 Hz, through longer routes |
 | Stripes and sugar, scrambled wiring | Tongue and walking neurons silent (4 of 4) |
-| Bitter, 200 Hz (never used in the runs) | Runaway activity across the brain (within a quarter of a second in 3 of 4 runs, at 1.6 s in the fourth): where this simple model breaks |
+| Bitter, 200 Hz (never used in the runs) | Runaway activity across the brain (within 0.26 s in 3 of 4 runs, at 1.6 s in the fourth): where this simple model breaks |
 
 ![The silencing screen: 40 input cell types of the right escape neuron, silenced one at a time; PVLP151 halves it](docs/screen.jpg)
 
@@ -178,7 +179,7 @@ npm run cards                 # re-measure the eight experiment cards on the liv
 | Check | What it does |
 |---|---|
 | `tools/honesty_lint.mjs` | Fails on overclaiming words: "conscious", "uploaded", "sees", "tastes", "eats", a "dodge" that was luck. Also fails on third-party game names. | <!-- honesty-lint: quoted -->
-| `tools/validate_data.mjs` | Checks the schema, the 8 runs' files and the spike order. Recomputes all 52 scoreboard numbers. |
+| `tools/validate_data.mjs` | Checks the schema, the 8 runs' files and the spike order. Recomputes all 35 scoreboard counts (and checks the 17 entries that do not apply). |
 | `tests/` | Property-based tests (node:test + fast-check). They cover the timeline mapping, spike windows, the activity kernel, the degree-preserving shuffle, k/n formatting, the scoreboard, the live brain's connection pack, its scramble, its snip, the silencing screen's candidate list and the end card's verdict (properties P1 to P11 in the design). |
 | `tools/validate_live_ref.py` + `tools/validate_live.mjs` | Run the runs' PyTorch simulator and the WebGPU engine on the same random input, compare every neuron's spike counts, and write `web/data/live/validation.json` (shown on the Evidence page). |
 | `tools/perf_pass.mjs` | A first visit on a throttled 20 Mbps connection. Last run on the live site (Intel Iris Xe): the intro in 0.5 s, the brain jar in 3.3 s, a replay playing 4.0 s after Reanimate when the intro is read for 6 s first (6.8 s on an immediate click). Replay frames have a median of 21 ms. |

@@ -47,7 +47,7 @@ inclusion: always
     `web/data/live/validation.json`, shown on Evidence.
 - **The pack** (`tools/export_live.py` writes it; `connections.js` and `decode.worker.js` read it).
   - Neurons are renumbered for locality (by cell type, then position), and `perm.bin` maps them back.
-  - The targets are delta-coded varints, and the weights are zigzag varints. That is about 36 MB with gzip.
+  - The targets are delta-coded varints, and the weights are zigzag varints. That is about 39 MB to download.
   - The pack is cached in Cache Storage. A stalled download is retried.
 - **Electrodes, surgery, screen.**
   - Electrodes give Poisson spikes per cell group. There is a custom slot for any cell type, and the recorded stripes

@@ -315,7 +315,8 @@
       <div class="panel-h" role="heading" aria-level="2">Experiments <span class="sub">set one up, then watch the read-outs and the jar</span></div>
       <div class="exp-grid" id="expGrid"></div>
       <p class="exp-note">The numbers on these cards come from four runs of each experiment in this engine (1 s each,
-        1.5 s with the stripes, 2 s for bitter), each with different random input (<code>npm run cards</code> re-measures them).
+        1.5 s with the stripes, 2 s for bitter, 6 s for what outlives the stripes), each with different random input (<code>npm run
+        cards</code> re-measures them; its last run is in <code>engine/live_cards.jsonl</code>).
         Your run will differ a little.
         The brain alone: no body, no level, and no learning.</p>
     </div>
@@ -323,8 +324,8 @@
     <div class="panel tscreen" id="tscreen">
       <div class="panel-h" role="heading" aria-level="2">Screen <span class="sub">which cells does it need? silence them one type at a time</span></div>
       <p class="scr-lede">Neuroscientists find a circuit's key cells by silencing them one kind at a time and watching what
-        breaks. Your graphics card can do that here in seconds. It reruns an experiment once for each cell type with the
-        most synapses onto a read-out neuron, with that type silenced, and ranks what happens. To screen any cell type, watch
+        breaks. Your graphics card can do that here in seconds. It reruns an experiment for each cell type with the
+        most synapses onto a read-out neuron, twice, with that type silenced, and ranks what happens. To screen any cell type, watch
         it under "Any cell type" and press Screen it: it runs with the inputs that are on.</p>
       <div class="scr-pick" id="scrPick"></div>
       <div class="scr-status" id="scrStatus" hidden>
@@ -389,8 +390,9 @@
 <section id="view-evidence" class="view doc" hidden aria-label="Evidence">
   <p class="chip luck">Evidence</p>
   <h1>What its own wiring did, and what our code did.</h1>
-  <p class="lede">Every number here comes from pre-registered runs: each plan was written before its runs existed, and
-    an independent check recomputed the results from the raw per-fly records. Counts are shown as k/n.</p>
+  <p class="lede">The four setups' numbers come from pre-registered runs: each plan was written before its runs existed,
+    and an independent check recomputes them from the raw per-fly records. The escape tests further down come from the
+    prior work's reports. Counts are shown as k/n.</p>
   <div class="callout answer"><strong>So how much was the fly?</strong> Its own wiring did the walking and the stopping: with our walking program cut, its walking neurons started it walking when the sky stripes moved, in 16 of 16 flies, and stopped it at 48 of 48 coins. Its tongue neuron fired at 45 of 46 coins its mouthparts reached, with our shortcuts cut. Spotting danger was our code: with only our simple eye model in front of its wiring, its escape neuron warned it in time for 0 of 48 enemies. A scrambled brain never took a step (0 of 16).</div>
 
   <h2>The four setups, 16 flies per brain</h2>
@@ -417,7 +419,7 @@
     real links, and the same links after the shuffle.</p>
   <figure>
     <canvas id="scramble" aria-label="The escape circuit, real and shuffled"></canvas>
-    <figcaption id="scrambleCap">176 neurons around the right escape neuron, links with at least 10 synapses (MaleCNS v1.0).</figcaption>
+    <figcaption id="scrambleCap">Danger cells (LPLC2 + LC4) to the escape neurons, in the real wiring and after the shuffle. Drawing: 146 right-side danger cells, 140 other neurons and the right escape neuron (MaleCNS v1.0).</figcaption>
   </figure>
   <div class="callout"><strong>A weak control.</strong> A fully shuffled brain goes nearly silent, so it does little of
     anything. It shows that the real wiring's routes matter for these behaviours. It does not show that every exact
@@ -442,10 +444,10 @@
     <code>tools/validate_live.mjs</code>.</div>
 
   <h2>Check it yourself</h2>
-  <p>Every number on this page is recomputed by the checks in the repository. <code>npm run check</code> runs the
-    honesty lint, the data validation (it recomputes all 52 scoreboard numbers from the per-fly records), a syntax check
+  <p>The setups' numbers on this page are recomputed by the checks in the repository. <code>npm run check</code> runs the
+    honesty lint, the data validation (it recomputes all 35 scoreboard counts from the per-fly records), a syntax check
     and the property tests. <code>npm run judge</code> walks the whole app on the live site, <code>npm run perf</code>
-    times it on a throttled connection, and <code>npm run cards</code> re-measures the experiment cards on the live engine. See the <a data-repo="README.md#checks" href="#">list of checks</a>.</p>
+    times it on a throttled connection, and <code>npm run cards</code> re-measures the experiment cards on the live engine (its last run is in <code>engine/live_cards.jsonl</code>). See the <a data-repo="README.md#checks" href="#">list of checks</a>.</p>
 </section>
 
 <!-- ============================== HOW IT WORKS ============================== -->
@@ -458,7 +460,7 @@
   <div class="pipeline">
     <div class="step"><b>1 · The wiring</b><span>MaleCNS v1.0: every neuron and synapse of one male fruit fly's brain and nerve cord, from electron microscopy.</span><br><span class="chip fly">fly</span></div>
     <div class="step"><b>2 · The spark</b><span>Our PyTorch port of the Shiu et al. 2024 leaky integrate-and-fire model, run on that wiring in 0.1 ms steps.</span><br><span class="chip fly">fly</span></div>
-    <div class="step"><b>3 · Our mapping</b><span>Reads its walking, stop-signal, escape and tongue neurons every few ms and turns them into commands.</span><br><span class="chip ours">our code</span></div>
+    <div class="step"><b>3 · Our mapping</b><span>Reads its walking, stop-signal, escape and tongue neurons every 10 ms and turns them into commands.</span><br><span class="chip ours">our code</span></div>
     <div class="step"><b>4 · The body</b><span>NeuroMechFly v2 in MuJoCo (FlyGym): our walking program moves its six legs; our jump and landing assist.</span><br><span class="chip ours">our code</span></div>
     <div class="step"><b>5 · The world</b><span>A platformer level: coins, walking mushroom enemies, a flagpole. Our level code places the coins and aims the enemies.</span><br><span class="chip ours">our code</span></div>
     <div class="step"><b>6 · Back to the brain</b><span>Our eye model drives its motion cells; our coin rule switches on its sugar cells; with SENSES plugged, our shortcut drives its danger cells.</span><br><span class="chip ours">our code</span></div>
@@ -480,7 +482,7 @@
   <ul>
     <li><b>The data.</b> All 25,582,837 connections of MaleCNS v1.0 among its 166,700 neurons, rebuilt exactly as the
       runs built them and checked against their graph hash. The neurons are renumbered so that connected cells sit close
-      (by cell type, then by position), and each neuron's targets are delta-coded. That makes about 36 MB to download,
+      (by cell type, then by position), and each neuron's targets are delta-coded. That makes about 39 MB to download,
       plus 2.7 MB of recorded stripe input. Your browser caches them after the first visit.</li>
     <li><b>The engine.</b> The same model and settings as the runs. Every connection has the same 1.8 ms delay, so the
       engine runs 18 steps of 0.1 ms in one pass. Every neuron updates on its own GPU thread, and then one workgroup per

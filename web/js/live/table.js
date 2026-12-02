@@ -1,5 +1,5 @@
 // The Operating Table: the whole MaleCNS v1.0 brain running live on the visitor's GPU (engine.js), with our electrodes,
-// surgery tools, live read-outs (scope.js) and five experiments. Nothing downloads until "Assemble the brain".
+// surgery tools, live read-outs (scope.js) and eight experiments. Nothing downloads until "Assemble the brain".
 import { Scope } from './scope.js';
 import { SpikeAudio } from './audio.js';
 import { bolts } from '../fx.js';
@@ -26,7 +26,7 @@ const DISCONNECT_LANES = { GF: ['GF_L', 'GF_R'], DNg100: ['DNg100'], stop: ['STO
 const TYPE_ALIAS = { foxglove: 'GNG458', bluebell: 'DNg60', gf: 'DNp01', 'giant fibre': 'DNp01', 'giant fiber': 'DNp01',
   moonwalker: 'MDN', p9: 'DNp09', pen1: 'PEN_a(PEN1)', pen2: 'PEN_b(PEN2)' };
 // Activity that outlives every input, measured with this engine (every input off after 1 s, then 10 s more): after the
-// stripes the brain kept firing at about 43,000 spikes/s, the walking neurons at 14 to 27 Hz, carried mostly by the
+// stripes the brain kept firing at about 43,000 spikes/s, the walking neurons at 18.6 to 20.8 Hz (2 to 6 s, 4 runs), carried mostly by the
 // head-direction cells PEN_a, PEN_b, EPG and Delta7 (the same after stripes and sugar together); after bitter the runaway
 // went on at about 465,000 spikes/s, mostly in Kenyon cells; after sugar or looming it died out within 2 s.
 const PERSIST = {
@@ -39,7 +39,8 @@ const PERSIST = {
   other: 'No input is on, yet it keeps firing: some of this model\'s circuits keep themselves going once started. Restart '
     + 'begins again from rest.',
 };
-// Every number below was measured with this engine: 4 runs per experiment (1 s of brain time; 1.5 s with the stripes),
+// Every number below was measured with this engine (npm run cards; its last run is in engine/live_cards.jsonl): 4 runs per
+// experiment (1 s of brain time; 1.5 s with the stripes, 2 s for bitter, 6 s for what outlives the stripes),
 // each with different random input. They are what to expect, not a promise: the read-outs show the run in front of you.
 const EXPERIMENTS = [
   { id: 'sugar', title: 'Sugar on the mouthparts', on: { sugar_mouth: 200 },
@@ -52,7 +53,7 @@ const EXPERIMENTS = [
       + 'in this model keep themselves going.' },
   { id: 'both', title: 'Stripes and sugar together', on: { sugar_mouth: 200 }, stripes: true,
     what: 'The same stripes, with the sugar cells on: the input that stopped the fly at every coin.',
-    watch: 'The tongue neuron fires at about 80 Hz, and the walking neurons never switch on (4 of 4 runs).' },
+    watch: 'The tongue neuron fires at about 80 Hz, and the walking neurons never switch on while the sugar is on (4 of 4 runs).' },
   { id: 'who', title: 'What keeps it still?', on: { sugar_mouth: 200 }, stripes: true, silence: ['stop'],
     what: 'Stripes and sugar again, with the two stop-signal candidates (Foxglove, Bluebell) disconnected.',
     watch: 'The walking neurons still stay off: no spikes in 3 of 4 runs, 2 stray spikes in the fourth (with the stripes alone they fire 41 to 65 times). In this model those two cells are not what keeps it still; something else in the wiring is.' },
@@ -67,7 +68,7 @@ const EXPERIMENTS = [
     watch: 'The tongue neuron and the walking neurons stay silent (4 of 4 runs): the routes that carried the input to them are gone.' },
   { id: 'bitter', title: 'Where the model breaks', on: { bitter: 200 },
     what: 'Drive the mouthpart bitter cells at 200 Hz. The recorded runs never used them.',
-    watch: 'Activity runs away across the brain: within a quarter of a second in 3 of 4 runs, at 1.6 s in the fourth. Real flies do not seize up from bitter food: this model has no adaptation and treats every synapse alike.' },
+    watch: 'Activity runs away across the brain: within 0.26 s in 3 of 4 runs, at 1.6 s in the fourth. Real flies do not seize up from bitter food: this model has no adaptation and treats every synapse alike.' },
 ];
 
 export class OperatingTable {

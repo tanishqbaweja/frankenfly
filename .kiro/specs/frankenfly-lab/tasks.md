@@ -125,3 +125,9 @@
     - A keyboard press no longer scrolls its control away; the result is said instead.
     - Panel titles are headings (15 on the table), a skip link leads to the view's first heading, controls name their action ("Snip ...", "Disconnect: ...", "Set up experiment 1: ...", the tour's "Open it: <step>"), and Evidence's rows have row headers and say which number is the real and which the scrambled wiring.
     Lighthouse accessibility stays at 100 on the Lab, Evidence and the table. _Requirements: R1.2, R9.4_
+  - [x] 9.19 A numbers audit: every number in the app, the README and the Devpost text checked against its source. Fixed:
+    - The card measurements were not kept. `npm run cards` now writes its rows to `engine/live_cards.jsonl` (committed), and it measures the scramble card with the shuffle visitors get (it used another seed). Every card number matches the new run; bitter's runaway came at 0.14, 0.23, 0.26 and 1.62 s, so its card now says "within 0.26 s in 3 of 4 runs" (it said "a quarter of a second").
+    - Evidence said every number on it was recomputed by the checks; only the setups' 35 counts are (the escape tests come from the prior work's reports). `validate_data` now reports 35 counts and 17 entries that do not apply, not "52 numbers".
+    - Corrected: the download is about 39 MB (38.6 MB of wiring and 2.7 MB of stripes measured on the live site, not 36); a screen runs each cell type twice; the any-type drive goes up to 200 Hz; "never switch on while the sugar is on"; the mapping reads every 10 ms; the scramble caption matches its drawing.
+    - The three screens re-run after the neuron renumbering give the published findings: PVLP151 44 to 20 Hz, GNG108 66 to 16 Hz, CB0244 15 to 5 Hz. The table keeps up with real time on the Intel Iris Xe even at 482,000 spikes/s (its own readout: 0.99x).
+    _Requirements: R9.5, R9.6_

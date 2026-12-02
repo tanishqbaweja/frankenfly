@@ -111,26 +111,27 @@ export async function validate() {
     }
   }
   const rec = await recomputeAll();
-  let checked = 0;
+  let checked = 0, counts = 0;
   for (const s of setups.setups) {
     for (const row of s.rows) {
       for (const b of ['real', 'scrambled']) {
         const want = rec[s.id][b][row.key];
         if (want === undefined) continue;
         checked++;
+        if (want && typeof want === 'object' && Number.isInteger(want.k)) counts++;   // a k/n count; the rest do not apply
         if (JSON.stringify(want) !== JSON.stringify(row[b])) errs.push(`${s.id} ${b} ${row.key}: setups.json ${JSON.stringify(row[b])} vs recomputed ${JSON.stringify(want)}`);
       }
     }
   }
-  return { errs, checked };
+  return { errs, checked, counts };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { errs, checked } = await validate();
+  const { errs, checked, counts } = await validate();
   if (errs.length) {
     console.error(`validate_data: ${errs.length} problem(s)`);
     for (const e of errs) console.error('  - ' + e);
     process.exit(1);
   }
-  console.log(`validate_data: OK (4 setups x 2 brains, files present, spikes sorted, ${checked} scoreboard numbers recomputed and equal)`);
+  console.log(`validate_data: OK (4 setups x 2 brains, files present, spikes sorted, ${counts} scoreboard counts recomputed and equal, and the other ${checked - counts} entries, which do not apply, agree)`);
 }
