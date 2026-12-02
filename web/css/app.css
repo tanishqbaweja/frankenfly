@@ -373,8 +373,11 @@ footer.foot a { color: var(--text-2); }
 .gate-note { margin-top: 14px !important; font-size: 13px !important; color: var(--text-3) !important; }
 .gate-note a { color: var(--fly); }
 
-.tlive { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); grid-template-areas: 'tjar controls' 'scope controls' 'exps exps' 'screen screen'; }
-.tjar-wrap { grid-area: tjar; display: flex; flex-direction: column; overflow: hidden; min-height: max(440px, min(62vh, 640px)); }
+.tlive { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); grid-template-areas: 'left controls' 'exps exps' 'screen screen'; align-items: start; }
+/* the jar and its read-outs: one column with its own height, so the read-out lanes sit right under the jar on a
+   768-px-high laptop screen (the tall controls column no longer stretches them) */
+.tleft { grid-area: left; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tjar-wrap { grid-area: tjar; display: flex; flex-direction: column; overflow: hidden; height: clamp(320px, calc(100vh - 440px), 640px); }
 .tcontrols { grid-area: controls; display: flex; flex-direction: column; padding-bottom: 12px; }
 .tscope { grid-area: scope; display: flex; flex-direction: column; }
 .scope-stage { min-height: 236px; }
@@ -429,6 +432,7 @@ footer.foot a { color: var(--text-2); }
 
 @media (max-width: 1100px) {
   .tlive { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'tjar' 'controls' 'scope' 'exps' 'screen'; }
+  .tleft { display: contents; }
   .tjar-wrap { height: 70vw; max-height: 560px; min-height: 380px; }
 }
 @media (max-width: 640px) {
