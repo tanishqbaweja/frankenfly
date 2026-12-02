@@ -102,14 +102,14 @@ Eight experiments are one click away. Each was measured beforehand, 4 runs each 
 
 | Experiment | What happens |
 |---|---|
-| Sugar on the mouthparts, 200 Hz (our coin rule's input) | Tongue neuron about 75 Hz |
-| Moving stripes (the recorded eye-model input) | The walking neurons switch on, first spike at 225 to 333 ms (4 of 4) |
+| Sugar on the mouthparts, 200 Hz (our coin rule's input) | Tongue neuron about 77 Hz |
+| Moving stripes (the recorded eye-model input) | The walking neurons switch on, first spike at 180 to 373 ms (4 of 4) |
 | Stripes and sugar together | Tongue neuron about 80 Hz; the walking neurons never switch on (4 of 4) |
-| The same, with the two stop-signal candidates disconnected | The walking neurons still never switch on: those two cells are not what keeps it still |
-| Looming on the left, 8 Hz | Escape neurons about 78 Hz (left) and 45 Hz (right) |
-| The same, with all 311 direct danger-to-escape connections snipped | Left drops to about 9 Hz; right stays at about 45 Hz, through longer routes |
+| The same, with the two stop-signal candidates disconnected | The walking neurons still stay off (no spikes in 3 of 4 runs, 2 stray spikes in the fourth): those two cells are not what keeps it still |
+| Looming on the left, 8 Hz | Escape neurons about 75 Hz (left) and 46 Hz (right) |
+| The same, with all 311 direct danger-to-escape connections snipped | Left drops to about 7 Hz; right stays at about 43 Hz, through longer routes |
 | Stripes and sugar, scrambled wiring | Tongue and walking neurons silent (4 of 4) |
-| Bitter, 200 Hz (never used in the runs) | Runaway activity across the brain: where this simple model breaks |
+| Bitter, 200 Hz (never used in the runs) | Runaway activity across the brain (within a quarter of a second in 3 of 4 runs, at 1.6 s in the fourth): where this simple model breaks |
 
 ![The silencing screen: 40 input cell types of the right escape neuron, silenced one at a time; PVLP151 halves it](docs/screen.jpg)
 
