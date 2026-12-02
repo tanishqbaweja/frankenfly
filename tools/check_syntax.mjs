@@ -1,4 +1,4 @@
-// Parse every browser module (node --check) so a syntax error can never reach the live site: the tests import only
+// Parse every module (node --check): the browser's, the tools' and the tests'. A syntax error can never reach the live site: the tests import only
 // some modules, and a broken module worker fails silently in the page. Run: node tools/check_syntax.mjs
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -16,6 +16,8 @@ const walk = (dir) => {
 };
 walk(path.join(ROOT, 'web', 'js'));
 walk(path.join(ROOT, 'web', 'arena', 'js'));
+walk(path.join(ROOT, 'tools'));                    // the checks and passes themselves
+walk(path.join(ROOT, 'tests'));
 let bad = 0;
 for (const f of files) {
   try {
