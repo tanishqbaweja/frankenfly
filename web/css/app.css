@@ -609,3 +609,5 @@ footer.foot a { color: var(--text-2); }
 
 /* Evidence: a row header looks like the cell it replaced */
 .doc table th[scope="row"] { text-align: left; text-transform: none; letter-spacing: 0; font-size: inherit; font-weight: inherit; color: inherit; vertical-align: top; }
+
+.persist-note .persist-watch { margin-left: 4px; vertical-align: baseline; }

@@ -1077,7 +1077,17 @@ export class OperatingTable {
     else if (this._offSince === null || this._offSince === undefined) this._offSince = tMs;
     const persists = this._offSince !== null && this._offSince !== undefined && tMs - this._offSince > 2500;
     const pn = $('persistNote');
-    if (persists && pn.hidden) { pn.textContent = this._hadStripes ? PERSIST.stripes : this._hadBitter ? PERSIST.bitter : PERSIST.other; pn.hidden = false; }
+    if (persists && pn.hidden) {
+      pn.textContent = this._hadStripes ? PERSIST.stripes : this._hadBitter ? PERSIST.bitter : PERSIST.other;
+      // the claim, one click from the data: the head-direction cells' own lane (only when no lane is being watched)
+      if (this._hadStripes && this.types && !$('watchType').value.trim()) {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'btn small persist-watch'; btn.textContent = 'Watch the EPG cells';
+        btn.addEventListener('click', () => { $('watchType').value = 'EPG'; $('watchType').dispatchEvent(new Event('change')); btn.remove(); });
+        pn.append(' ', btn);
+      }
+      pn.hidden = false;
+    }
     else if (!persists && !pn.hidden) pn.hidden = true;
     pn.parentElement.classList.toggle('has-note', !pn.hidden);
     this._miniReadouts();
