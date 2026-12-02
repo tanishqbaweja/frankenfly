@@ -98,6 +98,6 @@
     - Labels in the jar overlapped each other and the credit line: a firing label now steps around the fixed ones (checked: 8 labels at a coin of the WALK-cut replay, no overlaps).
     - On a short window the sticky jar was cut under the header: there only the read-outs stick now.
     - A screen started from its panel finished below the fold: the panel was the last on the page, so room is now kept for its results and its cards come to the top.
-    - On a phone the jar came after the switchboard: it now sits under the replay. The next run's recording downloads while an end card is read.
+    - On a phone the jar came after the switchboard: it now sits under the replay. The next run's recording downloads while an end card is read: on the live site, Next then plays in 1.0 s instead of 2.1 s.
     - Wording: How's heading over six cards, a cut-off table cell, a plainer run label, Evidence notes on the test names and on the two escape measures, and "So how much was the fly?" answered in one paragraph.
     _Requirements: R1.2, R9.4_
