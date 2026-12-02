@@ -481,6 +481,8 @@ footer.foot a { color: var(--text-2); }
 .scr-status .gbar { flex: 1; max-width: 420px; }
 .scr-out { padding: 10px 14px 0; }
 .scr-head, .scr-row { display: grid; grid-template-columns: minmax(120px, 1.1fr) 44px minmax(0, 3fr) 44px 72px; align-items: center; gap: 10px; }
+.scr-take { margin: 4px 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.45; color: var(--text-2); background: rgba(198, 255, 74, 0.06); box-shadow: inset 0 0 0 1px rgba(198, 255, 74, 0.25); }
+.scr-take b { color: var(--text); }
 .scr-head { padding: 0 8px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
 .scr-head .scr-key { display: inline-block; width: 0; height: 11px; margin: 0 4px -1px 8px; border-left: 2px dashed var(--text-2); }
 .scr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }

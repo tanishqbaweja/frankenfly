@@ -426,7 +426,17 @@ export class OperatingTable {
         + `<span class="r mono">${r.hz.toFixed(0)}</span>`
         + `<button type="button" class="btn small" data-ty="${r.ty}"${busy ? ' disabled' : ''}>Watch</button></li>`;
     };
-    $('scrOut').innerHTML = `<div class="scr-head"><span>Silenced cell type</span><span class="r">Cells</span>`
+    // the finding in one sentence, once the screen is done: the biggest drop among cell types that are neither our
+    // input (a check that the screen works) nor the read-out itself
+    let takeaway = '';
+    const real = sorted.filter((r) => !r.input && !r.self);
+    if (!busy && real.length && base > 0) {
+      const t = real[0], drop = Math.round(100 * (1 - t.hz / base));
+      takeaway = drop >= 15
+        ? `<p class="scr-take"><b>Biggest effect:</b> silencing <b>${esc(t.name)}</b> (${t.cells.length} cell${t.cells.length > 1 ? 's' : ''}) takes the ${esc(s.targetLabel)} from ${base.toFixed(0)} to ${t.hz.toFixed(0)} Hz (−${drop}%). In this model, it carries part of that drive.</p>`
+        : `<p class="scr-take"><b>No single cell type stands out:</b> the biggest drop, from silencing ${esc(t.name)}, is ${Math.max(0, drop)}%. In this model the drive is spread over many routes.</p>`;
+    }
+    $('scrOut').innerHTML = takeaway + `<div class="scr-head"><span>Silenced cell type</span><span class="r">Cells</span>`
       + `<span>${esc(s.targetLabel)} with that type silenced<i class="scr-key"></i>baseline ${base.toFixed(0)} Hz</span><span class="r">Hz</span><span></span></div>`
       + `<ol class="scr-list">${show.map(row).join('')}</ol>`
       + (sorted.length > 12 ? `<button type="button" class="btn small" id="scrMore">${this._scrAll ? 'Show the top 12' : `Show all ${sorted.length}`}</button>` : '');
