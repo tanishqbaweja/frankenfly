@@ -105,7 +105,7 @@ bitter; `npm run cards` re-measures them):
 | Experiment | What happens |
 |---|---|
 | Sugar on the mouthparts, 200 Hz (our coin rule's input) | Tongue neuron about 77 Hz |
-| Moving stripes (the recorded eye-model input) | The walking neurons switch on, first spike at 180 to 373 ms (4 of 4) |
+| Moving stripes (the recorded eye-model input) | The walking neurons switch on, first spike at 180 to 373 ms (4 of 4). When the stripes end they keep firing at about 20 Hz (4 of 4): the stripes also start the head-direction cells (EPG, PEN, Delta7), which in this model keep themselves going |
 | Stripes and sugar together | Tongue neuron about 80 Hz; the walking neurons never switch on (4 of 4) |
 | The same, with the two stop-signal candidates disconnected | The walking neurons still stay off (no spikes in 3 of 4 runs, 2 stray spikes in the fourth): those two cells are not what keeps it still |
 | Looming on the left, 8 Hz | Escape neurons about 75 Hz (left) and 46 Hz (right) |
@@ -131,6 +131,8 @@ This was measured on our test laptop's Intel Iris Xe graphics.
 - **Speed.** On the same laptop the engine kept up with real time, even at about 480,000 spikes per second.
 
 ## What it found (16 flies per brain)
+
+**So how much was the fly?** Its own wiring did the walking and the stopping: with our walking program cut, its walking neurons started it walking when the sky stripes moved, in 16 of 16 flies, and stopped it at 48 of 48 coins. Its tongue neuron fired at 45 of 46 coins its mouthparts reached, with our shortcuts cut. Spotting danger was our code: with only our simple eye model in front of its wiring, its escape neuron warned it in time for 0 of 48 enemies. A scrambled brain never took a step (0 of 16).
 
 | Setup | Real wiring | Scrambled wiring |
 |---|---|---|

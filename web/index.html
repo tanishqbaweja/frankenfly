@@ -225,8 +225,8 @@
         <div class="stage"><canvas id="tjar" aria-label="3D brain map with live activity: drag to rotate" role="img"></canvas>
           <div class="stripes-again" id="stripesAgain" hidden><span>The 1 s of stripes is over.</span>
             <button type="button" class="btn" id="stripesAgainBtn">Play the stripes again</button></div>
-          <div class="table-hint" id="tableHint">Every electrode is off, so nothing fires: this model brain has no activity of
-            its own. Switch an electrode on, or set up an experiment.
+          <div class="table-hint" id="tableHint">Every electrode is off, so nothing fires: from rest, this model brain has no
+            activity of its own. Switch an electrode on, or set up an experiment.
             <span class="hint-go"><button type="button" class="btn" data-exp="loom">Try: looming on the left</button>
             <button type="button" class="btn" id="hintExps">All 8 experiments</button></span></div>
           <div class="tveil" id="tveil" hidden>
@@ -246,6 +246,7 @@
             <select id="tListen" aria-label="Listen to a read-out: one click per spike"><option value="">off</option></select></label></div>
         <div class="stage scope-stage"><canvas id="scope" aria-label="Live firing rates of the read-out neurons" role="img"></canvas></div>
         <div class="tstats mono" id="tstats"></div>
+        <p class="persist-note" id="persistNote" role="status" hidden></p>
       </div>
     </div></div>
 
@@ -385,6 +386,7 @@
   <h1>What its own wiring did, and what our code did.</h1>
   <p class="lede">Every number here comes from pre-registered runs: each plan was written before its runs existed, and
     an independent check recomputed the results from the raw per-fly records. Counts are shown as k/n.</p>
+  <div class="callout answer"><strong>So how much was the fly?</strong> Its own wiring did the walking and the stopping: with our walking program cut, its walking neurons started it walking when the sky stripes moved, in 16 of 16 flies, and stopped it at 48 of 48 coins. Its tongue neuron fired at 45 of 46 coins its mouthparts reached, with our shortcuts cut. Spotting danger was our code: with only our simple eye model in front of its wiring, its escape neuron warned it in time for 0 of 48 enemies. A scrambled brain never took a step (0 of 16).</div>
 
   <h2>The four setups, 16 flies per brain</h2>
   <p>Each setup ran 16 flies on the real wiring and 16 on a scrambled wiring, with the same level, body and code. The
@@ -398,6 +400,8 @@
     <div class="stat"><b>32/32</b><span>with the shortcut: our code spotted each ball and switched on its danger cells, and its wiring carried that to the escape neuron (test V2).</span></div>
     <div class="stat"><b>128/128</b><span>a swatter played backwards, moving away, still fired the escape neuron through the same kind of drive (swat test): the shortcut cannot tell danger arriving from danger leaving.</span></div>
   </div>
+  <p class="stat-note">V2, F and the swat test are the names of pre-registered tests from the November prior work, the
+    project that made the recorded runs.</p>
   <div class="callout"><strong>Reading this honestly.</strong> The failure without the shortcut is a failure of one
     fixed setting of <em>our</em> eye model in front of its wiring, not a finding about real flies. Real flies escape
     looming objects very well; our optics and motion detector are much simpler than a fly's eye.</div>
@@ -445,6 +449,7 @@
   <h1>Four things that were never meant to meet.</h1>
   <p class="lede">Frankenfly stitches a neuroscience dataset, a spiking-neuron simulation, a physics body and a game
     engine into one loop, then labels every part by who controls it.</p>
+  <p class="pipe-cap">Together they run as one loop, in six steps. Each step is labelled by who controls it.</p>
   <div class="pipeline">
     <div class="step"><b>1 · The wiring</b><span>MaleCNS v1.0: every neuron and synapse of one male fruit fly's brain and nerve cord, from electron microscopy.</span><br><span class="chip fly">fly</span></div>
     <div class="step"><b>2 · The spark</b><span>Our PyTorch port of the Shiu et al. 2024 leaky integrate-and-fire model, run on that wiring in 0.1 ms steps.</span><br><span class="chip fly">fly</span></div>
@@ -458,7 +463,7 @@
   <table>
     <thead><tr><th>Behaviour on screen</th><th>The fly's own neurons</th><th>Our code</th></tr></thead>
     <tbody>
-      <tr><td>Walking</td><td>When to walk or stand (DNg100 and the stop-signal candidates), only with WALK cut</td><td>The walking program that moves the legs; with WALK plugged, also when</td></tr>
+      <tr><td>Walking</td><td>When to walk or stand (DNg100 and the stop-signal candidates), only with WALK cut</td><td>The walking program that moves the legs; with WALK plugged, it also decides when to walk</td></tr>
       <tr><td>Jumping over an enemy</td><td>The escape neuron's spike (GF)</td><td>The jump and landing assist; with SENSES plugged, spotting the enemy</td></tr>
       <tr><td>The tongue at a coin</td><td>The tongue motor neuron's spikes (MN9)</td><td>The coin rule that switches its sugar cells on; the tongue animation</td></tr>
       <tr><td>Starting to walk</td><td>Its walking neurons respond to motion</td><td>The moving sky stripes that give it that motion; our eye model</td></tr>

@@ -134,7 +134,10 @@ async function reanimate() {
     current = sel; neuro = n;
     timeline.setRun(neuro, state.walk === 'plugged');
     if (jar) { jar.setRun(neuro); jar.setWires(state, neuro); }
-    $('runLabel').textContent = `${sel.brain === 'real' ? 'Real' : 'Scrambled'} wiring · fly #${sel.run.seed} · ${sel.setup.source.replace(/ \(.*\)/, '')}`;
+    // which recording this is, in words first: one fly of the setup's 16; the run and arm stay for anyone tracing it
+    const src = sel.setup.source.replace(/ \(.*\)/, '');
+    $('runLabel').textContent = `${sel.brain === 'real' ? 'Real' : 'Scrambled'} wiring · recorded fly #${sel.run.seed}, one of 16`;
+    $('runLabel').title = `${src}: one of the 16 recorded flies of this setup; the scoreboard below covers all 16. The run is in engine/RESULTS.md.`;
     $('loading').hidden = true;
     setPlayerEnabled(true);
     arena.play();
@@ -201,7 +204,12 @@ function showEndCard() {
   const [label, hash] = nextStep({ brain: current.brain, walk: current.setup.walk, senses: current.setup.senses });   // the run that played
   $('endNext').textContent = label;
   $('endNext').href = hash;
-  $('endCard').hidden = false;
+  warmNext(hash);
+  // on a phone the 16:9 replay is too small to hold the card: it sits under the replay; elsewhere it floats over it
+  const card = $('endCard'), frame = $('arenaFrame');
+  if (matchMedia('(max-width: 640px)').matches) { if (card.parentElement === frame) frame.after(card); }
+  else if (card.parentElement !== frame) frame.append(card);
+  card.hidden = false;
 }
 
 // slow-GPU guard: if playback runs under ~30 fps for two seconds, switch once to the light look (no post passes)
@@ -273,7 +281,7 @@ async function renderEvidence() {
     return `<tr><td><b>WALK ${s.walk}<br>SENSES ${s.senses}</b><br><small style="color:var(--text-3)">${escapeHTML(s.source)}</small></td>${cells}</tr>`;
   }).join('');
   $('evidenceTable').innerHTML = `<div style="overflow-x:auto"><table class="stack"><thead>${head}</thead><tbody>${body}</tbody></table></div>
-    <p style="font-size:12.5px"><span style="color:var(--go)">real wiring</span> · <span style="color:var(--stop)">scrambled wiring</span>, k/n over 16 flies each. A dash: never measured, because the scrambled fly never walked to a coin or an enemy. n/a: not a result of that setup (with SENSES plugged, our code warns it of every enemy, so none is missed by luck).</p>`;
+    <p style="font-size:12.5px"><span style="color:var(--go)">real wiring</span> · <span style="color:var(--stop)">scrambled wiring</span>, k/n over 16 flies each. A dash: never measured, because the scrambled fly never walked to a coin or an enemy. n/a: not a result of that setup (with SENSES plugged, our code warns it of every enemy, so none is missed by luck). The escape column counts, with SENSES plugged, a spike before contact; with SENSES cut, a spike inside the pre-registered warning window, in time to warn it.</p>`;
   const groups = await fetchJSON('data/brain/groups.json');
   const { renderScramble } = await import('./scramble.js');
   renderScramble($('scramble'), $('scrambleCap'), groups);
@@ -324,6 +332,21 @@ function warmFirstRun() {
     `${fly}fly_meshes_v2_mopt.json`, `${fly}fly_meshes_v2_mopt.bin`,
     'assets/polyhaven_kloofendal-48d-partly-cloudy-puresky/kloofendal_48d_partly_cloudy_puresky_1k.hdr'];
   for (const u of urls) fetch(u, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => { /* the arena fetches it itself */ });
+}
+
+// While the end card is read, the next step's recording (3 to 13 MB) downloads at low priority into the HTTP cache, so
+// "Next" starts sooner. Only for a Lab step, and not on a data-saver or 2G connection.
+const warmedRuns = new Set();
+function warmNext(hash) {
+  const c = navigator.connection;
+  const m = /^#lab\/brain-(real|scrambled)\/walk-(plugged|cut)\/senses-(plugged|cut)/.exec(hash || '');
+  if (!m || (c && (c.saveData || /2g/.test(c.effectiveType || '')))) return;
+  const sel = runFor(setups, { brain: m[1], walk: m[2], senses: m[3] });
+  if (!sel || !sel.run || warmedRuns.has(sel.run.dir)) return;
+  warmedRuns.add(sel.run.dir);
+  for (const f of ['rec.json', 'level.json', 'neuro.json']) {
+    fetch(`data/${sel.run.dir}${f}`, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => { /* fetched again on Next */ });
+  }
 }
 
 // ---------- boot ----------

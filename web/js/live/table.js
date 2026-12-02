@@ -19,6 +19,20 @@ const DISCONNECT = {
   GF: 'Escape neurons (giant fibres)', DNg100: 'Walking neurons (DNg100)', stop: 'Stop-signal candidates',
   MN9: 'Tongue neurons (MN9)', danger: 'All danger cells',
 };
+// Activity that outlives every input, measured with this engine (every input off after 1 s, then 10 s more): after the
+// stripes the brain kept firing at about 43,000 spikes/s, the walking neurons at 14 to 27 Hz, carried mostly by the
+// head-direction cells PEN_a, PEN_b, EPG and Delta7 (the same after stripes and sugar together); after bitter the runaway
+// went on at about 465,000 spikes/s, mostly in Kenyon cells; after sugar or looming it died out within 2 s.
+const PERSIST = {
+  stripes: 'No input is on, yet it keeps firing. The stripes set its head-direction cells going (EPG, PEN and Delta7), '
+    + 'and in this model they keep themselves going, with the walking neurons. In real flies these cells keep track of '
+    + 'heading, even in the dark. Restart begins again from rest.',
+  bitter: 'No input is on, yet it keeps firing: the runaway the bitter cells set off keeps itself going, mostly in the '
+    + 'Kenyon cells of the mushroom body. This model has none of the slow brakes real neurons have, such as tiring and '
+    + 'adaptation. Restart begins again from rest.',
+  other: 'No input is on, yet it keeps firing: some of this model\'s circuits keep themselves going once started. Restart '
+    + 'begins again from rest.',
+};
 // Every number below was measured with this engine: 4 runs per experiment (1 s of brain time; 1.5 s with the stripes),
 // each with different random input. They are what to expect, not a promise: the read-outs show the run in front of you.
 const EXPERIMENTS = [
@@ -27,7 +41,9 @@ const EXPERIMENTS = [
     watch: 'The tongue neuron (MN9) fires at about 77 Hz, and so does one stop-signal candidate (Foxglove).' },
   { id: 'stripes', title: 'Moving stripes', on: {}, stripes: true,
     what: 'Play back what our eye model fed the motion cells during the 1 s of moving sky stripes in a recorded run.',
-    watch: 'The walking neurons (DNg100) switch on within 0.4 s: first spike at 180 to 373 ms, in 4 of 4 runs.' },
+    watch: 'The walking neurons (DNg100) switch on within 0.4 s: first spike at 180 to 373 ms, in 4 of 4 runs. When the '
+      + 'stripes end they keep firing, at about 20 Hz in 4 of 4 runs: the stripes also start its head-direction cells, which '
+      + 'in this model keep themselves going.' },
   { id: 'both', title: 'Stripes and sugar together', on: { sugar_mouth: 200 }, stripes: true,
     what: 'The same stripes, with the sugar cells on: the input that stopped the fly at every coin.',
     watch: 'The tongue neuron fires at about 80 Hz, and the walking neurons never switch on (4 of 4 runs).' },
@@ -359,7 +375,11 @@ export class OperatingTable {
     document.querySelectorAll('#scrPick .scr-card').forEach((b) => { b.classList.toggle('active', b.dataset.id === id); b.disabled = true; });
     $('scrStatus').hidden = false; $('scrNote').hidden = false; $('scrOut').innerHTML = ''; $('scrStop').hidden = false;
     // started from a link (the tour, the README) the screen panel is far below: show it, so its bars are seen filling in
-    if ($('tscreen').getBoundingClientRect().top > innerHeight * 0.6) $('tscreen').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
+    // and when it is in view but low (its results would fill in below the fold), bring the screen cards to the top: the
+    // screen that runs, its progress and its ranked results are then seen together
+    // (.screening reserves room for the results below, or the page would end too soon to bring the cards up)
+    const pt = $('scrPick').getBoundingClientRect().top;
+    if (pt < 56 || pt > innerHeight * 0.3) $('scrPick').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
     if (!s.custom) {                                   // the three screens have links; a screen on your pick does not
       if (location.hash.startsWith('#table')) history.replaceState(null, '', `#table/screen-${id}`);
       this._lastLink = `screen-${id}`;
@@ -669,6 +689,8 @@ export class OperatingTable {
     this.gen++;
     this.simTarget = 0; this.lastChunk = 0; this.hist = []; this.pace = [];
     this._statT = 0;                                        // the clock shows the fresh run at its first read-back
+    this._offSince = null; this._hadStripes = false; this._hadBitter = false;
+    if ($('persistNote')) $('persistNote').hidden = true;
     this.scope.clear();
     if (this.jar) this.jar.clearLive();
   }
@@ -819,6 +841,15 @@ export class OperatingTable {
     }
     const anyOn = Object.values(this.on).some((v) => v > 0);
     $('tableHint').hidden = anyOn || act > 0 || !$('stripesAgain').hidden;   // the stripes' replay prompt takes that spot
+    // every input off, and it still fires 2.5 s on (sugar and looming die out within 2 s): say why, from what started it
+    if ((this.on.stripes || 0) > 0) this._hadStripes = true;
+    if ((this.on.bitter || 0) > 0) this._hadBitter = true;
+    if (anyOn || act === 0) this._offSince = null;
+    else if (this._offSince === null || this._offSince === undefined) this._offSince = tMs;
+    const persists = this._offSince !== null && this._offSince !== undefined && tMs - this._offSince > 2500;
+    const pn = $('persistNote');
+    if (persists && pn.hidden) { pn.textContent = this._hadStripes ? PERSIST.stripes : this._hadBitter ? PERSIST.bitter : PERSIST.other; pn.hidden = false; }
+    else if (!persists && !pn.hidden) pn.hidden = true;
     const fmt = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)} M` : v >= 1e4 ? `${Math.round(v / 1e3)} k` : `${Math.round(v)}`;
     $('tstats').innerHTML = `<span><b>${(tMs / 1000).toFixed(2)} s</b> brain time</span>`
       + `<span><b>${x ? x.toFixed(2) : '0'}×</b> real time</span>`

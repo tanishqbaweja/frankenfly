@@ -581,29 +581,38 @@ export class BrainJar {
       const half = (el.offsetWidth || 120) / 2 + 8;
       x = Math.max(half, Math.min(w - half, x));      // keep the tag inside the panel
       // tags hang above their anchor (translate -100%), so keep the whole tag inside the stage, clear of the legend
-      y = Math.max(top + (el.offsetHeight || 18) + 6, Math.min(top + h - 6, y));
+      // and of the credit line along the stage's bottom edge
+      y = Math.max(top + (el.offsetHeight || 18) + 6, Math.min(top + h - 24, y));
       el.style.left = `${x}px`; el.style.top = `${y}px`;
       el.style.opacity = v.z < 1 && opacity > 0.02 ? opacity : 0;
     };
+    // every visible tag, so a firing label steps around the fixed ones (cables, "its walking neurons decide")
+    const placed = [];
+    const keep = (el) => { if (parseFloat(el.style.opacity) > 0.02) placed.push({ x: parseFloat(el.style.left), y: parseFloat(el.style.top), w: el.offsetWidth || 120, h: el.offsetHeight || 18 }); };
     for (const [k, c] of Object.entries(this.cables)) {
       const el = this.tags[k];
       el.classList.toggle('cut', c.cut > 0.5);
       put(el, c.tagAt, c.present);
+      keep(el);
     }
     put(this.tags.flyWalk, this.flyWalkAt, this.cables.walk.cut);
-    const placed = [];
+    keep(this.tags.flyWalk);
+    const minY = top + 24, maxY = top + h - 24;
     for (const f of this.fireTags || []) {
       let best = -1, act = 0;
       for (const k of f.ks) if (this.roAct[k] > act) { act = this.roAct[k]; best = k; }
       if (best < 0 || act < 0.08) { f.el.style.opacity = 0; continue; }
       put(f.el, this.roSoma[best].clone().add(new THREE.Vector3(0, 0.55, 0)), Math.min(1, act * 0.9));
-      // neighbouring read-outs (tongue neuron and stop candidates sit close together): stack their tags, never overlap
+      // neighbouring tags (the tongue neuron and the stop candidates sit close together, and the walking neurons under
+      // their own fixed tag): step above the tag in the way, or below it where there is no room above; never overlap
       const x = parseFloat(f.el.style.left), w = f.el.offsetWidth || 120, h = f.el.offsetHeight || 18;
+      const free = (yy) => !placed.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - yy) < (p.h + h) / 2 + 2);
       let y = parseFloat(f.el.style.top);
-      for (let g = 0; g < placed.length + 1; g++) {
-        const hit = placed.find((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 2);
-        if (!hit) break;
-        y = hit.y + h + 4;
+      if (!free(y)) {
+        let up = y, down = y;
+        for (let g = 0; g < placed.length + 1 && !free(up); g++) { const hit = placed.find((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - up) < (p.h + h) / 2 + 2); up = hit.y - hit.h - 4; }
+        for (let g = 0; g < placed.length + 1 && !free(down); g++) { const hit = placed.find((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - down) < (p.h + h) / 2 + 2); down = hit.y + h + 4; }
+        y = free(up) && up >= minY + h ? up : Math.min(down, maxY);
       }
       f.el.style.top = `${y}px`;
       placed.push({ x, y, w, h });
