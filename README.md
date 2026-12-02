@@ -99,7 +99,8 @@ level, just the brain:
 - **Links.** Every experiment and screen has its own link (`#table/stripes`, `#table/screen-escape`, …). A teacher can
   send a class straight to one, and it runs as soon as the brain is assembled.
 
-Eight experiments are one click away. Each was measured beforehand, 4 runs each (1 s, or 1.5 s with the stripes):
+Eight experiments are one click away. Each was measured beforehand, 4 runs each (1 s, 1.5 s with the stripes, 2 s for
+bitter; `npm run cards` re-measures them):
 
 | Experiment | What happens |
 |---|---|
