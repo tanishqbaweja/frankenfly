@@ -161,6 +161,7 @@ source}` and is rendered as two columns (real, scrambled). The changed row flash
   each number back to the graph's own numbering, and the decoder applies it, so the engine sees the runs' graph exactly.
 - **The silencing screen** (`screen.js`).
   - Candidates are a read-out's input cell types, ranked by net signed synapses onto it (property P10).
+  - Screen it targets any watched cell type instead, under the inputs that are on: the same candidates and runs.
   - Each candidate runs once per seed with that type disconnected, and the screen ranks the drop in the read-out's
     rate.
 - **Listen** (`audio.js`).
