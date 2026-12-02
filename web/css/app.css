@@ -384,7 +384,9 @@ footer.foot a { color: var(--text-2); }
 .gate-note { margin-top: 14px !important; font-size: 13px !important; color: var(--text-3) !important; }
 .gate-note a { color: var(--fly); }
 
-.tlive { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); grid-template-areas: 'left controls' 'exps exps' 'screen screen'; align-items: start; }
+.tlive { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); grid-template-areas: 'left controls' 'exps exps' 'screen screen'; align-items: start; max-width: 2200px; margin: 0 auto; }
+/* a wide monitor: the controls column stops growing (toggles and sliders 900 px apart were hard to scan) */
+@media (min-width: 1800px) { .tlive { grid-template-columns: minmax(0, 1fr) minmax(420px, 640px); } }
 /* the jar and its read-outs: one column with its own height, so the read-out lanes sit right under the jar on a
    768-px-high laptop screen (the tall controls column no longer stretches them) */
 .tleft-cell { grid-area: left; align-self: stretch; min-width: 0; }
