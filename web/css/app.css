@@ -392,9 +392,11 @@ footer.foot a { color: var(--text-2); }
 .tleft-cell { grid-area: left; align-self: stretch; min-width: 0; }
 .tleft { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 /* the controls column is the taller one: while it scrolls (surgery, the run buttons), the jar and its read-outs stay in
-   view, so every cut is seen as it happens. Only where the whole column fits under the header. Sticky inside the
-   cell, which ends with the row: a sticky grid item itself would slide on over the experiments in Chrome. */
-@media (min-width: 1101px) and (min-height: 760px) { .tleft { position: sticky; top: 66px; } }
+   view, so every cut is seen as it happens. Sticky inside the cell, which ends with the row: a sticky grid item itself
+   would slide on over the experiments in Chrome. On a short window (a laptop's 650 to 750 px) the column is taller
+   than the room under the header, so it sticks with its top tucked away instead: the read-outs stay whole. Its height
+   is the jar's clamp below plus 368 px (the read-outs panel and the gap). */
+@media (min-width: 1101px) { .tleft { position: sticky; top: min(66px, calc(100vh - clamp(320px, 100vh - 440px, 640px) - 374px)); } }
 .tjar-wrap { grid-area: tjar; display: flex; flex-direction: column; overflow: hidden; height: clamp(320px, calc(100vh - 440px), 640px); }
 .tcontrols { grid-area: controls; display: flex; flex-direction: column; padding-bottom: 12px; }
 .tscope { grid-area: scope; display: flex; flex-direction: column; }
