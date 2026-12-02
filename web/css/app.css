@@ -448,10 +448,12 @@ footer.foot a { color: var(--text-2); }
 .exp .btn { align-self: flex-start; margin-top: auto; }
 .exp-note { max-width: 110ch; margin: 0; padding: 8px 14px 0; font-size: 12px; color: var(--text-3); }
 
+/* one column: the read-outs right under the jar, so the jar and the numbers are seen together when an experiment
+   starts (it scrolls to the jar); the controls column is too narrow beside them below 1100 px */
 @media (max-width: 1100px) {
-  .tlive { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'tjar' 'controls' 'scope' 'exps' 'screen'; }
+  .tlive { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'tjar' 'scope' 'controls' 'exps' 'screen'; }
   .tleft-cell, .tleft { display: contents; }
-  .tjar-wrap { height: 70vw; max-height: 560px; min-height: 380px; }
+  .tjar-wrap { height: min(70vw, calc(100vh - 440px)); max-height: 560px; min-height: 380px; }   /* a landscape tablet: room for the first read-outs */
 }
 @media (max-width: 640px) {
   .nav .long { display: none; }
