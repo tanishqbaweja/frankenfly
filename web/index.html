@@ -44,7 +44,7 @@
     <a href="#lab" data-view="lab">Lab</a>
     <a href="#table" data-view="table"><span class="long">Operating table</span><span class="short">Live</span> <i class="live-dot" aria-hidden="true"></i></a>
     <a href="#tour" data-view="tour">Tour</a>
-    <a href="#evidence" data-view="evidence">Evidence</a>
+    <a href="#evidence" data-view="evidence">Results</a>
     <a href="#how" data-view="how"><span class="long">How it works</span><span class="short">How</span></a>
   </nav>
   <div class="credit">Brain map: <a href="https://www.janelia.org/project-team/flyem" target="_blank" rel="noopener">MaleCNS v1.0</a>, Berg et al., Cell 2026 (CC BY 4.0)</div>
@@ -63,6 +63,8 @@
           simulated brain, stitched it to a physics fly body and dropped it into a platformer level.</p>
         <p class="keep">It walked the level, fired its tongue neuron at coins and jumped clear of enemies. Then we started cutting
           the wires our code had plugged into it. <strong>How much of it was really the fly?</strong></p>
+        <p class="intro-answer keep"><b>Short answer:</b> its own wiring did the walking and the stopping; spotting danger was
+          our code. <a href="#evidence">See the numbers</a></p>
         <div class="facts"><span>MaleCNS v1.0 wiring</span><span>Shiu et al. 2024 neuron model</span><span>NeuroMechFly body</span><span>8 recorded runs, 128 flies</span></div>
         <div class="intro-go">
           <button class="reanimate" id="reanimateIntro" type="button">
@@ -379,7 +381,7 @@
     <li><span class="n">7</span><div><h2>Check our work</h2>
       <p>The controls and their limits, the tests we pre-registered, and the live engine checked spike for spike against
         the simulator that made the recordings.</p>
-      <a class="btn" href="#evidence">Evidence</a></div></li>
+      <a class="btn" href="#evidence">Results</a></div></li>
   </ol>
   <div class="callout"><strong>Questions for a class.</strong> Which behaviours belonged to the fly, and which to our
     code? Why does a scrambled brain go quiet, and what does that prove (and not prove)? If you cut a connection and a
@@ -387,8 +389,8 @@
 </section>
 
 <!-- ============================== EVIDENCE ============================== -->
-<section id="view-evidence" class="view doc" hidden aria-label="Evidence">
-  <p class="chip luck">Evidence</p>
+<section id="view-evidence" class="view doc" hidden aria-label="Results">
+  <p class="chip luck">Results</p>
   <h1>What its own wiring did, and what our code did.</h1>
   <p class="lede">The four setups' numbers come from pre-registered runs: each plan was written before its runs existed,
     and an independent check recomputes them from the raw per-fly records. The escape tests further down come from the

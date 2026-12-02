@@ -100,7 +100,7 @@ visible.
 the numbers.
 
 #### Acceptance criteria
-1. The Evidence view SHALL summarise:
+1. The Results view (#evidence) SHALL summarise:
    - the four setups;
    - the escape tests;
    - the shortcut and its false alarm (a retreating swatter);
@@ -140,5 +140,5 @@ its neurons do with my own input and my own cuts.
 4. The system SHALL show live firing rates of the read-out neurons the runs used, and live activity of all 166,700
    neurons in the brain jar, colouring the cells our electrodes drive as ours.
 5. The engine SHALL be checked against the runs' simulator (`engine/sim/sim.py`) on the same random input, and the
-   result SHALL be published on the Evidence view.
+   result SHALL be published on the Results view.
 6. Every number on an experiment card SHALL come from runs of this engine, and the card SHALL say so.

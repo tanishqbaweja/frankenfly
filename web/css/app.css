@@ -611,3 +611,7 @@ footer.foot a { color: var(--text-2); }
 .doc table th[scope="row"] { text-align: left; text-transform: none; letter-spacing: 0; font-size: inherit; font-weight: inherit; color: inherit; vertical-align: top; }
 
 .persist-note .persist-watch { margin-left: 4px; vertical-align: baseline; }
+
+/* the first screen answers its own question in one line (a cold judge found the answer three clicks in) */
+.intro .intro-answer { margin: 10px 0 0; max-width: 56ch; padding: 8px 12px; border-radius: 8px; font-size: 14.5px; line-height: 1.45; color: var(--text); background: rgba(6, 8, 11, 0.55); box-shadow: inset 3px 0 0 var(--volt); }
+.intro .intro-answer a { color: var(--volt); }
