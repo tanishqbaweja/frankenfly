@@ -439,6 +439,22 @@ async function boot() {
     focusQuietly(h || sec);
     (h || sec).scrollIntoView({ block: 'start' });
   });
+  // the long pages get an "On this page" row (Results runs 7 to 10 phone screens; How's prior-work disclosure is last):
+  // buttons, not #links, because the hash is the app's route
+  for (const id of ['view-evidence', 'view-how']) {
+    const sec = $(id), hs = [...sec.querySelectorAll('h2')];
+    if (hs.length < 3) continue;
+    const toc = document.createElement('nav');
+    toc.className = 'doc-toc'; toc.setAttribute('aria-label', 'On this page');
+    for (const h of hs) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = h.textContent.split(/[:,]/)[0].trim();
+      b.addEventListener('click', () => { h.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); focusQuietly(h); });
+      toc.append(b);
+    }
+    const lede = sec.querySelector('.callout.answer') || sec.querySelector('.lede');   // after the short answer, where there is one
+    (lede || sec.querySelector('h1')).after(toc);
+  }
   // the tour's buttons say which step they open (four "Open it" links read alike)
   document.querySelectorAll('#view-tour li').forEach((li) => {
     const h = li.querySelector('h2');
