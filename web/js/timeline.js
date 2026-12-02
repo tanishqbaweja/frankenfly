@@ -80,12 +80,16 @@ export class Timeline {
       return;
     }
     const { t0, t1 } = this.neuro;
-    this.gutter = w < 600 ? 116 : 196;
+    // the label column fits the longest lane label (on a phone 116 px cut "Walking program (on its say)" into the plot)
+    g.font = `${w < 600 ? 9.5 : 11.5}px "Space Grotesk", sans-serif`;
+    const longest = Math.max(0, ...this.rows.map((r) => g.measureText(r.label).width));
+    this.gutter = Math.min(Math.round(w * 0.45), Math.max(w < 600 ? 116 : 196, Math.ceil(22 + longest + 10)));
     const x0 = this.gutter, pw = w - this.gutter - 12;
-    const top = 24, rowH = Math.max(13, Math.min(34, (h - top - 10) / this.rows.length));
+    const top = 24, rowH = Math.max(13, Math.min(56, (h - top - 10) / this.rows.length));   // the lanes fill the panel (the switchboard sets its height)
     // time axis
     g.font = '10.5px "JetBrains Mono", monospace'; g.fillStyle = C.text3; g.textBaseline = 'middle';
-    const stepS = t1 - t0 > 24 ? 5 : t1 - t0 > 10 ? 2 : 1;
+    const pxPerS = pw / Math.max(1e-6, t1 - t0);                // ticks at least 44 px apart (a phone's plot is narrow)
+    const stepS = [1, 2, 5, 10, 20].find((s) => s * pxPerS >= 44) || 30;
     for (let s0 = Math.ceil(t0); s0 <= t1; s0 += stepS) {
       const x = simToX(s0, t0, t1, x0, pw);
       g.fillStyle = C.line; g.fillRect(x, top - 4, 1, h - top);
