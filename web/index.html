@@ -209,8 +209,9 @@
   </div>
 
   <div class="tlive" id="tableLive" hidden>
-    <!-- the jar and its read-outs share one column, so the read-outs stay near the jar on any screen height -->
-    <div class="tleft">
+    <!-- the jar and its read-outs share one column, so the read-outs stay near the jar on any screen height; the cell
+         fills the grid row, and the column stays in view inside it while the controls scroll -->
+    <div class="tleft-cell"><div class="tleft">
       <div class="panel tjar-wrap" id="tjarWrap">
         <div class="panel-h">Brain jar <span class="sub" id="tjarSub">all 166,700 neurons, live</span></div>
         <div class="jar-legend" aria-hidden="true">
@@ -246,7 +247,7 @@
         <div class="stage scope-stage"><canvas id="scope" aria-label="Live firing rates of the read-out neurons" role="img"></canvas></div>
         <div class="tstats mono" id="tstats"></div>
       </div>
-    </div>
+    </div></div>
 
     <div class="panel tcontrols">
       <div class="panel-h">Electrodes <span class="sub">our input: random spikes at the rate you set</span></div>
