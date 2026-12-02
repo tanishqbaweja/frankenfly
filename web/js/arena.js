@@ -20,7 +20,11 @@ export class Arena {
   url(run) {
     const base = `arena/index.html?embed=1&neutral=1&speed=1&hud=0&inset=0&cue=0`;
     const look = (this.look === 'v1' ? '&look=v1' : '') + (window.innerWidth < 700 ? '&label=0' : '');   // phone: labels too small to read
-    return `${base}&rec=../data/${run.dir}rec.json&level=../data/${run.dir}level.json&${run.arena}${look}`;
+    // the engine scales its labels with the frame's height (16 px at 1080); on a laptop the frame is about 490 px tall,
+    // which made the "whose is it" labels 7 px. Keep them at about 11 px or more.
+    const h = this._size ? this._size.h : 0;
+    const ui = h > 0 && h < 756 ? `&uiscale=${Math.max(h / 1080, 0.7).toFixed(3)}` : '';
+    return `${base}&rec=../data/${run.dir}rec.json&level=../data/${run.dir}level.json&${run.arena}${look}${ui}`;
   }
 
   /** Load a run; resolves when the engine is ready (paused at the start). */
