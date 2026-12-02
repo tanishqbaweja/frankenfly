@@ -569,6 +569,7 @@ export class OperatingTable {
   replayStripes() {
     if (!this.brain || !this.brain.stripes) return;
     $('stripesAgain').hidden = true;
+    if ($('stripesBar')) $('stripesBar').style.width = '0%';
     this.brain.setStripes(true);
     this.on.stripes = 1;
     if (this.jar) this.jar.setLiveElectrodes(this.on);
@@ -578,6 +579,7 @@ export class OperatingTable {
   setStripes(on) {
     if (!this.brain || !this.brain.stripes) return;
     $('stripesAgain').hidden = true;
+    if ($('stripesBar')) $('stripesBar').style.width = '0%';
     this.brain.setStripes(on);
     this.on.stripes = on ? 1 : 0;
     if (this.jar) this.jar.setLiveElectrodes(this.on);
@@ -619,7 +621,8 @@ export class OperatingTable {
   }
 
   resetBrain() {
-    this.brain.reset();
+    this.brain.reset();                                     // this also stops a stripes playback: its bar goes back to empty
+    if ($('stripesBar')) $('stripesBar').style.width = '0%';
     this._freshCounters();
   }
 
@@ -665,6 +668,7 @@ export class OperatingTable {
   _freshCounters() {
     this.gen++;
     this.simTarget = 0; this.lastChunk = 0; this.hist = []; this.pace = [];
+    this._statT = 0;                                        // the clock shows the fresh run at its first read-back
     this.scope.clear();
     if (this.jar) this.jar.clearLive();
   }
