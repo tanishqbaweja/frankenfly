@@ -179,7 +179,7 @@ npm run cards                 # re-measure the eight experiment cards on the liv
 |---|---|
 | `tools/honesty_lint.mjs` | Fails on overclaiming words: "conscious", "uploaded", "sees", "tastes", "eats", a "dodge" that was luck. Also fails on third-party game names. | <!-- honesty-lint: quoted -->
 | `tools/validate_data.mjs` | Checks the schema, the 8 runs' files and the spike order. Recomputes all 52 scoreboard numbers. |
-| `tests/` | Property-based tests (node:test + fast-check). They cover the timeline mapping, spike windows, the activity kernel, the degree-preserving shuffle, k/n formatting, the scoreboard, the live brain's connection pack, its scramble, its snip and the silencing screen's candidate list (properties P1 to P10 in the design). |
+| `tests/` | Property-based tests (node:test + fast-check). They cover the timeline mapping, spike windows, the activity kernel, the degree-preserving shuffle, k/n formatting, the scoreboard, the live brain's connection pack, its scramble, its snip, the silencing screen's candidate list and the end card's verdict (properties P1 to P11 in the design). |
 | `tools/validate_live_ref.py` + `tools/validate_live.mjs` | Run the runs' PyTorch simulator and the WebGPU engine on the same random input, compare every neuron's spike counts, and write `web/data/live/validation.json` (shown on the Evidence page). |
 | `tools/perf_pass.mjs` | A first visit on a throttled 20 Mbps connection. Last run on the live site (Intel Iris Xe): the intro in 0.5 s, the brain jar in 3.3 s, a replay playing 4.0 s after Reanimate when the intro is read for 6 s first (6.8 s on an immediate click). Replay frames have a median of 21 ms. |
 | `tools/measure_cards.mjs` | Measures the eight experiment cards on the live engine, 4 seeds each: the read-out rates, the walking neurons' first spikes, and when activity passes 100,000 spikes per second. Every number on the cards comes from it (`npm run cards`). |
@@ -200,7 +200,7 @@ tests/      property tests
 
 The build is spec-driven, from `.kiro/specs/frankenfly-lab/`:
 - **Requirements** in EARS form.
-- **Design** with ten correctness properties (P1 to P10), each one a property test.
+- **Design** with eleven correctness properties (P1 to P11), each one a property test.
 - **Tasks.**
 
 The steering files keep every change inside the honesty rules. The hooks automate four things:

@@ -196,4 +196,5 @@ source}` and is rendered as two columns (real, scrambled). The changed row flash
 | P8 | The scramble keeps every row's length and counts and every neuron's in-degree, and it is deterministic per seed. |
 | P9 | `snip` zeroes exactly the connections from set A to set B, changes nothing else, and is idempotent. |
 | P10 | The screen's `candidates` ranks cell types by their net signed synapse count onto the target cells (excitatory minus inhibitory), keeps only types with a positive total, returns at most `top` of them, and lists every cell of each type. |
+| P11 | An end card's verdict speaks of the brain that played: every number it emphasises is that brain's for the setup, and every other number is the setup's for either brain (`tests/verdict.test.mjs`). |
 | R9.5 | The engine reproduces `sim.py`: spike totals within 0.5%, and every neuron's counts identical while rounding has not yet diverged (`tools/validate_live.mjs`). |

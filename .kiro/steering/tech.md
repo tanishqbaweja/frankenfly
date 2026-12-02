@@ -72,8 +72,9 @@ inclusion: always
     before every deploy.
   - Browser passes, with Playwright: `npm run qa` (screenshots), `npm run perf` (load times and frame times), and
     `npm run judge` (the whole judge path on the live site).
-- **Property-based tests** cover the pure modules. They are P1 to P10 in the design:
+- **Property-based tests** cover the pure modules. They are P1 to P11 in the design:
   - the time maps, spike windows and scoreboard recomputation;
   - the degree-preserving shuffle;
   - the live brain's connection pack, scramble and snip;
-  - the screen's candidate list.
+  - the screen's candidate list;
+  - the end card's verdict, which must speak of the brain that played.

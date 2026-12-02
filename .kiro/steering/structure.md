@@ -29,7 +29,7 @@ tools/                 exporters: export_data.py, export_brain.py, export_live.p
                        checks: honesty_lint.mjs, validate_data.mjs, check_syntax.mjs
                        the live check: validate_live_ref.py + validate_live.mjs
                        browser passes: qa_screens.mjs, perf_pass.mjs, judge_path.mjs; plus serve.mjs
-tests/                 node:test + fast-check property tests (P1 to P10 in the design)
+tests/                 node:test + fast-check property tests (P1 to P11 in the design)
 ```
 
 ## Boundaries
