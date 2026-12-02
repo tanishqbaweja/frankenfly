@@ -9,10 +9,18 @@ function cell(v, why, cls, name) {
   return `<div class="v ${cls}"><small>${name}</small><b>${kn}</b><div class="meter"><i style="width:${(shareKN(v) * 100).toFixed(1)}%"></i></div></div>`;
 }
 
-/** One sentence per setup, built from its rows (so it can never disagree with them). */
-export function verdict(setup) {
+/** One sentence per setup, built from its rows (so it can never disagree with them). `brain`: the replay that played;
+ * the end card of a scrambled replay speaks of the scrambled brain (it used to quote the real wiring's numbers). */
+export function verdict(setup, brain = 'real') {
   const r = Object.fromEntries(setup.rows.map((x) => [x.key, x]));
   const k = (row, side = 'real') => formatKN(row && row[side]);
+  if (brain === 'scrambled') {
+    if (setup.walk === 'cut') {
+      return `A scrambled brain, with WALK cut: its walking neurons never started it walking (<em>${k(r.walk_started, 'scrambled')}</em>), so it never reached a coin or an enemy. The real wiring started walking in ${k(r.walk_started)} flies.`;
+    }
+    const esc = setup.senses === 'plugged' ? 'fired before contact' : 'warned it in time';
+    return `A scrambled brain, walked to the flagpole by our program (<em>${k(r.flag, 'scrambled')}</em>): its escape neuron ${esc} for <em>${k(r.escape, 'scrambled')}</em> enemies and its tongue neuron fired at <em>${k(r.tongue, 'scrambled')}</em> coins. The real wiring: ${k(r.escape)} and ${k(r.tongue)}.`;
+  }
   if (setup.walk === 'plugged' && setup.senses === 'plugged') {
     return `With every wire plugged it looks like a player: its escape neuron fired before contact for <em>${k(r.escape)}</em> enemies and its tongue neuron at <em>${k(r.tongue)}</em> coins. The scrambled brain: ${k(r.escape, 'scrambled')} and ${k(r.tongue, 'scrambled')}.`;
   }

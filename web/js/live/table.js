@@ -19,6 +19,11 @@ const DISCONNECT = {
   GF: 'Escape neurons (giant fibres)', DNg100: 'Walking neurons (DNg100)', stop: 'Stop-signal candidates',
   MN9: 'Tongue neurons (MN9)', danger: 'All danger cells',
 };
+// the read-out lanes each Disconnect box silences (their cells keep firing; their spikes reach no one)
+const DISCONNECT_LANES = { GF: ['GF_L', 'GF_R'], DNg100: ['DNg100'], stop: ['STOP'], MN9: ['MN9'] };
+// names the page itself uses for cell types, and common nicknames, to their MaleCNS types (checked in types.json)
+const TYPE_ALIAS = { foxglove: 'GNG458', bluebell: 'DNg60', gf: 'DNp01', 'giant fibre': 'DNp01', 'giant fiber': 'DNp01',
+  moonwalker: 'MDN', p9: 'DNp09', pen1: 'PEN_a(PEN1)', pen2: 'PEN_b(PEN2)' };
 // Activity that outlives every input, measured with this engine (every input off after 1 s, then 10 s more): after the
 // stripes the brain kept firing at about 43,000 spikes/s, the walking neurons at 14 to 27 Hz, carried mostly by the
 // head-direction cells PEN_a, PEN_b, EPG and Delta7 (the same after stripes and sugar together); after bitter the runaway
@@ -101,6 +106,7 @@ export class OperatingTable {
     this._lastLink = want;
     if (EXPERIMENTS.some((e) => e.id === want)) this.runExperiment(want);
     else if (want.startsWith('screen-') && this.types) this.runScreen(want.slice(7));
+    else if (want.startsWith('setup?')) this._applySetup(new URLSearchParams(want.slice(6)));
   }
 
   /** Before assembly: say which experiment or screen the link will set up. */
@@ -110,7 +116,8 @@ export class OperatingTable {
     const xi = EXPERIMENTS.findIndex((e) => e.id === want);
     const sc = SCREENS.find((s) => `screen-${s.id}` === want);
     $('gateNote').textContent = xi >= 0 ? `This link sets up experiment ${xi + 1}, "${EXPERIMENTS[xi].title}", as soon as the brain is assembled.`
-      : sc ? `This link runs the screen "${sc.title}" as soon as the brain is assembled.` : '';
+      : sc ? `This link runs the screen "${sc.title}" as soon as the brain is assembled.`
+        : want.startsWith('setup?') ? 'This link sets up the same inputs and cuts as the person who sent it, as soon as the brain is assembled.' : '';
   }
 
   hide() {
@@ -226,8 +233,10 @@ export class OperatingTable {
       this._syncUI();
       this.setRunning(true);
       const want = location.hash.split('/')[1] || '';
+      this._lastLink = want;
       if (EXPERIMENTS.some((e) => e.id === want)) this.runExperiment(want);
       else if (want.startsWith('screen-') && this.types) this.runScreen(want.slice(7));
+      else if (want.startsWith('setup?')) this._applySetup(new URLSearchParams(want.slice(6)));
     } catch (e) {
       this.started = false;
       $('tveil').hidden = true;
@@ -295,16 +304,19 @@ export class OperatingTable {
     $('disconnect').innerHTML = Object.entries(DISCONNECT).filter(([k]) => m.silence[k]).map(([k, label]) =>
       `<label class="chk"><input type="checkbox" data-key="${k}"><span>${label}</span></label>`).join('');
     $('disconnect').querySelectorAll('input').forEach((c) => c.addEventListener('change', () => {
-      this.brain.setSilenced(c.dataset.key, c.checked); this._activeExp(null);
+      this.brain.setSilenced(c.dataset.key, c.checked); this._activeExp(null); this._markDisconnected();
     }));
     $('snipBox').addEventListener('change', () => this.setSnip($('snipBox').checked));
     document.querySelectorAll('#wiringSeg button').forEach((b) => b.addEventListener('click', () => this.setScramble(b.dataset.w === 'scrambled')));
     $('rescramble').addEventListener('click', () => this.setScramble(true, true));
     $('tPlay').addEventListener('click', () => this.setRunning(!this.running));
+    // a mouse click leaves no button focused, so Space then pauses or runs the brain (Space on a focused "Set it up"
+    // restarted the experiment); a keyboard click (detail 0) keeps its focus
+    $('tableLive').addEventListener('click', (ev) => { const btn = ev.target.closest('button'); if (btn && ev.detail > 0) btn.blur(); });
     $('tReset').addEventListener('click', () => this.restart());
     $('tAllOff').addEventListener('click', () => this.allOff());
     $('tShare').addEventListener('click', async () => {
-      const url = location.href;
+      const url = this._shareUrl();
       try { await navigator.clipboard.writeText(url); $('tstatus').textContent = `Link copied: ${url}`; }
       catch (e) { $('tstatus').textContent = `Copy this link: ${url}`; }
     });
@@ -326,6 +338,7 @@ export class OperatingTable {
       { key: 'STOP', label: 'Stop candidates', sub: 'Foxglove + Bluebell, right', colour: '#c49af2', idx: g('Foxglove_R', 'Bluebell_R') },
       { key: 'custom', label: 'Your pick', sub: 'any cell type', colour: '#5fe3c6', idx: [], empty: 'pick one under "Any cell type"' },
     ]);
+    this._laneSub = Object.fromEntries(this.scope.channels.map((c) => [c.key, c.sub]));
     $('expGrid').innerHTML = EXPERIMENTS.map((x, i) => `<article class="exp" data-id="${x.id}">
       <header><span class="n">${i + 1}</span><h3>${x.title}</h3></header>
       <p class="what">${x.what}</p><p class="watch"><b>Watch:</b> ${x.watch}</p>
@@ -340,8 +353,15 @@ export class OperatingTable {
       try { await this.audio.start(); this._listen = k; } catch (e) { $('tListen').value = ''; $('tstatus').textContent = `No sound: ${e.message}.`; }
     });
     this.driveOn = false;
-    $('driveType').addEventListener('change', () => { if (this._typeOf($('driveType').value) !== null && !this.driveOn) this.driveOn = true; this._applyDrive(); });
-    $('driveTog').addEventListener('click', () => { this.driveOn = !this.driveOn; this._applyDrive(); });
+    $('driveType').addEventListener('change', () => {
+      if (this._typeOf($('driveType').value) !== null && !this.driveOn) { this.driveOn = true; this._driveAutoT = performance.now(); }
+      this._applyDrive();
+    });
+    $('driveTog').addEventListener('click', () => {
+      // the click that left the name box already switched it on (its change event fires first): keep it on
+      if (this.driveOn && performance.now() - (this._driveAutoT || 0) < 600) return;
+      this.driveOn = !this.driveOn; this._applyDrive();
+    });
     $('driveHz').addEventListener('input', () => { $('driveOut').textContent = `${$('driveHz').value} Hz`; if (this.driveOn) this._applyDrive(); });
     $('watchType').addEventListener('change', () => this._applyWatch());
     $('screenPick').addEventListener('click', () => this.screenPick());
@@ -349,15 +369,121 @@ export class OperatingTable {
       <b>${s.title}</b><span>${s.what}</span></button>`).join('');
     $('scrPick').querySelectorAll('.scr-card').forEach((b) => b.addEventListener('click', () => this.runScreen(b.dataset.id)));
     $('scrStop').addEventListener('click', () => { this._scrAbort = true; });
-    $('xsilClear').addEventListener('click', () => this._clearScreenSilence());
+    $('xsilClear').addEventListener('click', () => {
+      this._clearScreenSilence();
+      if (this._liveSay && $('tstatus').textContent === this._liveSay && this._lastScreen) {
+        this._liveSay = this._liveText(this._lastScreen, null);
+        $('tstatus').textContent = this._liveSay;
+      }
+    });
     this._initTypes();
     this._syncUI();
+  }
+
+  /** Lanes whose cells a Disconnect box silences say so: they still fire, but their spikes reach no one. */
+  _markDisconnected() {
+    if (!this.scope || !this._laneSub) return;
+    const off = new Set([...document.querySelectorAll('#disconnect input:checked')].map((c) => c.dataset.key));
+    for (const [key, lanes] of Object.entries(DISCONNECT_LANES)) {
+      for (const lane of lanes) this.scope.setSub(lane, off.has(key) ? 'disconnected: reaches no one' : this._laneSub[lane]);
+    }
+  }
+
+  /** The status line for a screen's condition, live: with a row's cell type silenced, or nothing silenced. */
+  _liveText(s, row) {
+    if (row) return `Live: the ${s.targetLabel} with ${row.name} silenced`;
+    return s.custom ? 'Live: the inputs you had on, nothing silenced' : "Live: the screen's experiment, nothing silenced";
   }
 
   // ---------- the silencing screen ----------
   _clearScreenSilence() {
     if (this.brain) this.brain.setSilencedCells([]);
     $('xsil').hidden = true;
+    this._xsilName = null;
+  }
+
+  // ---------- set-up links (#table/setup?...) ----------
+  /** The link Copy link gives: an experiment's or a screen's own link while one is on as set up, else this set-up
+   * (a custom set-up used to copy a bare #table, which opened a silent brain). */
+  _shareUrl() {
+    const base = location.href.split('#')[0];
+    if (this.exp) return base + '#table/' + this.exp;
+    if (this._lastLink && this._lastLink.startsWith('screen-') && !this._xsilName) return base + '#table/' + this._lastLink;
+    const q = this._setupParams();
+    return q.toString() ? base + '#table/setup?' + q : base + '#table';
+  }
+
+  /** Every input and cut on the table now, as link parameters. */
+  _setupParams() {
+    const m = this.meta, q = new URLSearchParams();
+    const on = Object.keys(m.electrodes).filter((k) => (this.on[k] || 0) > 0).map((k) => k + ':' + this.on[k]);
+    if (on.length) q.set('e', on.join(','));
+    if ((this.on.stripes || 0) > 0 || !$('stripesAgain').hidden) q.set('st', '1');
+    const dk = this.driveOn ? this._typeOf($('driveType').value) : null;
+    if (dk !== null) { q.set('dr', this.types.names[dk]); q.set('drhz', $('driveHz').value); }
+    const wk = this._typeOf($('watchType').value);
+    if (wk !== null) q.set('w', this.types.names[wk]);
+    if ($('snipBox').checked) q.set('sn', '1');
+    const dc = [...document.querySelectorAll('#disconnect input:checked')].map((c) => c.dataset.key);
+    if (dc.length) q.set('dc', dc.join(','));
+    if (this._xsilName) q.set('sil', this._xsilName);
+    if (this.brain.scrambleSeed !== null) q.set('sc', String(this.brain.scrambleSeed));
+    return q;
+  }
+
+  /** Set the table up from a set-up link, from rest. A drive, a watch or a silenced type needs the cell-type table. */
+  _applySetup(q) {
+    if (!this.brain || this._screening) return;
+    if (!this.types && (q.has('dr') || q.has('w') || q.has('sil'))) { this._pendingSetup = q; return; }
+    const m = this.meta;
+    $('stripesAgain').hidden = true;
+    this._clearScreenSilence();
+    const on = {};
+    for (const s of (q.get('e') || '').split(',')) { const [k, hz] = s.split(':'); if (m.electrodes[k] && +hz > 0) on[k] = Math.min(+hz, 400); }
+    for (const k of Object.keys(m.electrodes)) {
+      const hz = on[k] || 0;
+      this.on[k] = hz; this.brain.setElectrode(k, hz);
+      const row = document.querySelector('.erow[data-key="' + k + '"]');
+      if (row && hz) { row.querySelector('input').value = hz; row.querySelector('output').textContent = hz + ' Hz'; }
+    }
+    this.on.stripes = 0;
+    if (q.has('dr')) {
+      $('driveType').value = q.get('dr');
+      $('driveHz').value = Math.max(0, Math.min(200, +q.get('drhz') || 100));
+      $('driveOut').textContent = $('driveHz').value + ' Hz';
+      this.driveOn = true;
+    } else this.driveOn = false;
+    this._applyDrive();
+    if (q.has('w')) { $('watchType').value = q.get('w'); this._applyWatch(); }
+    const dc = (q.get('dc') || '').split(',').filter((k) => m.silence[k]);
+    for (const k of Object.keys(m.silence)) this.brain.setSilenced(k, dc.includes(k));
+    document.querySelectorAll('#disconnect input').forEach((c) => { c.checked = dc.includes(c.dataset.key); });
+    this._markDisconnected();
+    const sk = q.has('sil') ? this._typeOf(q.get('sil')) : null;
+    if (sk !== null) {
+      this.brain.setSilencedCells(this.types.members[sk]);
+      this._xsilName = this.types.names[sk];
+      const n = this.types.counts[sk];
+      $('xsilName').textContent = this.types.names[sk] + ' (' + n + ' cell' + (n > 1 ? 's' : '') + ')';
+      $('xsil').hidden = false;
+    }
+    const seed = q.has('sc') ? (+q.get('sc') >>> 0) : null, snip = q.get('sn') === '1';
+    const done = () => {
+      this.brain.scrambleSeed = seed;                        // one upload: snip() applies the wiring and the snips together
+      const cut = this.brain.snip('danger_gf', [...m.electrodes.danger_L.idx, ...m.electrodes.danger_R.idx], m.silence.GF.idx, snip);
+      $('snipBox').checked = snip;
+      $('snipCount').textContent = snip ? cut + ' cut' : '';
+      document.querySelectorAll('#wiringSeg button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.w === 'scrambled') === (seed !== null))));
+      $('rescramble').hidden = seed === null;
+      if (this.jar) this.jar.setLiveElectrodes(this.on);
+      this.resetBrain();
+      if (q.get('st') === '1') this.replayStripes();
+      this._activeExp(null);
+      this._syncUI();
+      this.setRunning(true);
+      $('tstatus').textContent = 'Set up from a link: the same inputs and cuts, from rest.';
+    };
+    if (seed !== null) { $('tstatus').textContent = 'Rewiring 25,582,837 connections…'; setTimeout(done, 30); } else done();
   }
 
   /** id: one of SCREENS, or a screen object built for the visitor's own pick (screenPick()). */
@@ -493,6 +619,7 @@ export class OperatingTable {
     if (this.jar) this.jar.setLiveElectrodes(this.on);
     $('xsil').hidden = !row;
     if (row) $('xsilName').textContent = `${row.name} (${row.cells.length} cell${row.cells.length > 1 ? 's' : ''})`;
+    this._xsilName = row ? row.name : null;
     this.exp = null;
     document.querySelectorAll('#expGrid .exp').forEach((el) => el.classList.remove('active'));
     if (!s.custom && location.hash.startsWith('#table')) {   // back on the screen's condition: Copy link sends the screen
@@ -501,7 +628,9 @@ export class OperatingTable {
     }
     this._syncUI();
     this.setRunning(true);
-    this._liveSay = row ? `Live: the ${s.targetLabel} with ${row.name} silenced` : `Live: the screen's experiment, nothing silenced`;
+    this._lastScreen = s;
+    this._markDisconnected();
+    this._liveSay = this._liveText(s, row);
     $('tstatus').textContent = this._liveSay;
     if (row) $('tjarWrap').scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
   }
@@ -519,6 +648,7 @@ export class OperatingTable {
       document.querySelectorAll('#scrPick .scr-card').forEach((b) => { b.disabled = false; });
       const want = location.hash.split('/')[1] || '';
       if (want.startsWith('screen-') && SCREENS.some((s) => `screen-${s.id}` === want)) this.runScreen(want.slice(7));
+      if (this._pendingSetup) { const q = this._pendingSetup; this._pendingSetup = null; this._applySetup(q); }
       const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       $('typeList').innerHTML = tj.names.map((s, k) => `<option value="${esc(s)}" label="${tj.counts[k]} cell${tj.counts[k] > 1 ? 's' : ''} · ${esc(this.types.sup[k])}"></option>`).join('');
       $('typeCount').textContent = `drive or watch any of its ${tj.names.length.toLocaleString('en-US')} named types`;
@@ -528,8 +658,37 @@ export class OperatingTable {
 
   _typeOf(s) {
     if (!this.types) return null;
-    const k = this.types.lower.get(String(s || '').trim().toLowerCase());
+    const q = String(s || '').trim().toLowerCase();
+    let k = this.types.lower.get(q);
+    if (k === undefined && TYPE_ALIAS[q]) k = this.types.lower.get(TYPE_ALIAS[q].toLowerCase());   // a name the page uses
     return k === undefined ? null : k;
+  }
+
+  /** Up to n type names for a name that matched none: those that start with it, then those that contain it. */
+  _typeSuggest(s, n = 6) {
+    const q = String(s || '').trim().toLowerCase();
+    if (!this.types || q.length < 2) return [];
+    const pre = [], mid = [];
+    this.types.names.forEach((name, k) => { const l = name.toLowerCase(); if (l.startsWith(q)) pre.push(k); else if (l.includes(q)) mid.push(k); });
+    return [...pre, ...mid].slice(0, n);
+  }
+
+  /** "No cell type by that name", with the nearest names to click (typing PEN found nothing: the types are PEN_a(PEN1)…). */
+  _noTypeNote(el, input) {
+    const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const sug = this._typeSuggest(input.value);
+    el.innerHTML = 'No cell type by that name.' + (sug.length ? ` Did you mean ${sug.map((k) => `<button type="button" class="sugg" data-name="${esc(this.types.names[k])}">${esc(this.types.names[k])}</button>`).join(', ')}?` : '');
+    // mousedown keeps the focus in the name box: its blur would fire change, re-render this note and lose the click
+    el.querySelectorAll('.sugg').forEach((b) => {
+      b.addEventListener('mousedown', (ev) => ev.preventDefault());
+      b.addEventListener('click', () => { input.value = b.dataset.name; input.dispatchEvent(new Event('change')); });
+    });
+  }
+
+  /** A type's label, led by its MaleCNS name when it was found through a name the page uses (Foxglove is GNG458). */
+  _typeNote(k, typed) {
+    const name = this.types.names[k];
+    return String(typed || '').trim().toLowerCase() === name.toLowerCase() ? this._typeLabel(k) : `${name}: ${this._typeLabel(k)}`;
   }
 
   _typeLabel(k) { const n = this.types.counts[k]; return `${n} cell${n > 1 ? 's' : ''} · ${this.types.sup[k]}`; }
@@ -539,7 +698,9 @@ export class OperatingTable {
     if (k === null) this.driveOn = false;
     const on = k !== null && this.driveOn, hz = on ? +$('driveHz').value : 0;
     const cells = on ? this.types.members[k] : [];
-    $('driveNote').textContent = k !== null ? this._typeLabel(k) : ($('driveType').value.trim() ? 'No cell type by that name.' : '');
+    if (k !== null) $('driveNote').textContent = this._typeNote(k, $('driveType').value);
+    else if ($('driveType').value.trim()) this._noTypeNote($('driveNote'), $('driveType'));
+    else $('driveNote').textContent = '';
     this.brain.setCustom(cells, hz);
     if (this.jar) this.jar.setLiveCustom(cells);
     this.on.custom = hz;
@@ -553,16 +714,22 @@ export class OperatingTable {
     const k = this._typeOf($('watchType').value);
     $('screenPick').disabled = k === null;
     if (k === null) {
-      $('watchNote').textContent = $('watchType').value.trim() ? 'No cell type by that name.' : '';
+      if ($('watchType').value.trim()) this._noTypeNote($('watchNote'), $('watchType'));
+      else $('watchNote').textContent = '';
       this.scope.setChannel('custom', { label: 'Your pick', sub: 'any cell type', idx: [] });
+      const opt = $('tListen').querySelector('option[value="custom"]');
+      if (opt) opt.textContent = 'Your pick';
       return;
     }
-    $('watchNote').textContent = `${this._typeLabel(k)}: the bottom read-out lane shows their mean rate. Screen it to rank which cell types it needs.`;
+    $('watchNote').textContent = `${this._typeNote(k, $('watchType').value)}: the bottom read-out lane shows their mean rate. Screen it to rank which cell types it needs.`;
     this.scope.setChannel('custom', { label: this.types.names[k], sub: this._typeLabel(k), idx: this.types.members[k] });
+    const opt = $('tListen').querySelector('option[value="custom"]');
+    if (opt) opt.textContent = this.types.names[k];
   }
 
-  /** The silencing screen on the watched cell type, under the inputs that are on now (the stripes, a one-second
-   * playback, are left out). Its top 30 input types are silenced one at a time, 2 seeds each, as in the three screens. */
+  /** The silencing screen on the watched cell type, under the inputs that are on now. The stripes, a one-second playback,
+   * are included when they were part of the set-up (0.8 s runs, as in the walking screen; without them the walking
+   * neurons "did not fire"). Its top 30 input types are silenced one at a time, 2 seeds each, as in the three screens. */
   screenPick() {
     const k = this._typeOf($('watchType').value);
     if (k === null || this._screening) return;
@@ -571,8 +738,10 @@ export class OperatingTable {
     for (const key of Object.keys(this.meta.electrodes)) if ((this.on[key] || 0) > 0) on[key] = this.on[key];
     const dk = this.driveOn ? this._typeOf($('driveType').value) : null;
     const custom = dk !== null ? { idx: this.types.members[dk], hz: +$('driveHz').value } : undefined;
+    const x = this.exp && EXPERIMENTS.find((e) => e.id === this.exp);
+    const stripes = (this.on.stripes || 0) > 0 || !$('stripesAgain').hidden || !!(x && x.stripes);
     this.runScreen({ id: 'pick', custom: true, title: `What ${name} needs`, targetLabel: name, colour: '#5fe3c6',
-      targetIdx: this.types.members[k], stim: { on, snip: $('snipBox').checked, custom }, ms: 500, top: 30 });
+      targetIdx: this.types.members[k], stim: { on, snip: $('snipBox').checked, custom, stripes }, ms: stripes ? 800 : 500, top: 30 });
   }
 
   setElectrode(k, hz) {
@@ -622,7 +791,10 @@ export class OperatingTable {
     $('tstatus').textContent = on ? 'Rewiring 25,582,837 connections…' : 'Restoring the real wiring…';
     setTimeout(() => {
       this.brain.scramble(on ? (Math.random() * 2 ** 32) >>> 0 : null);
-      $('tstatus').textContent = '';
+      this._shuffles = on ? (this._shuffles || 0) + 1 : 0;
+      $('tstatus').textContent = !on ? 'The real wiring is back.'
+        : reroll ? `New shuffle (#${this._shuffles}): every connection sent to a new random partner; each neuron keeps its number of connections.`
+          : 'Scrambled: every connection now goes to a random partner; each neuron keeps its number of connections. A scrambled brain goes nearly silent.';
       this._syncUI();
     }, 30);
     document.querySelectorAll('#wiringSeg button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.w === 'scrambled') === on)));
@@ -668,6 +840,7 @@ export class OperatingTable {
     this.on.stripes = 0;
     for (const k of Object.keys(m.silence)) this.brain.setSilenced(k, false);
     document.querySelectorAll('#disconnect input').forEach((c) => { c.checked = false; });
+    this._markDisconnected();
     const done = () => {
       this.brain.scrambleSeed = null;                       // one upload: snip() applies the wiring and the snips together
       this.brain.snip('danger_gf', [...m.electrodes.danger_L.idx, ...m.electrodes.danger_R.idx], m.silence.GF.idx, false);
@@ -690,7 +863,7 @@ export class OperatingTable {
     this.simTarget = 0; this.lastChunk = 0; this.hist = []; this.pace = [];
     this._statT = 0;                                        // the clock shows the fresh run at its first read-back
     this._offSince = null; this._hadStripes = false; this._hadBitter = false;
-    if ($('persistNote')) $('persistNote').hidden = true;
+    if ($('persistNote')) { $('persistNote').hidden = true; $('persistNote').parentElement.classList.remove('has-note'); }
     this.scope.clear();
     if (this.jar) this.jar.clearLive();
   }
@@ -712,6 +885,7 @@ export class OperatingTable {
     }
     for (const k of Object.keys(m.silence)) this.brain.setSilenced(k, (x.silence || []).includes(k));
     document.querySelectorAll('#disconnect input').forEach((c) => { c.checked = (x.silence || []).includes(c.dataset.key); });
+    this._markDisconnected();
     this.on.stripes = 0;
     const scr = !!x.scramble;
     const fresh = () => {
@@ -850,6 +1024,7 @@ export class OperatingTable {
     const pn = $('persistNote');
     if (persists && pn.hidden) { pn.textContent = this._hadStripes ? PERSIST.stripes : this._hadBitter ? PERSIST.bitter : PERSIST.other; pn.hidden = false; }
     else if (!persists && !pn.hidden) pn.hidden = true;
+    pn.parentElement.classList.toggle('has-note', !pn.hidden);
     const fmt = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)} M` : v >= 1e4 ? `${Math.round(v / 1e3)} k` : `${Math.round(v)}`;
     $('tstats').innerHTML = `<span><b>${(tMs / 1000).toFixed(2)} s</b> brain time</span>`
       + `<span><b>${x ? x.toFixed(2) : '0'}×</b> real time</span>`

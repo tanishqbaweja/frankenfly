@@ -200,7 +200,7 @@ function nextStep(s) {
 }
 function showEndCard() {
   if (!current || $('view-lab').hidden) return;
-  $('endVerdict').innerHTML = verdict(current.setup);
+  $('endVerdict').innerHTML = verdict(current.setup, current.brain);   // the brain that just played, real or scrambled
   const [label, hash] = nextStep({ brain: current.brain, walk: current.setup.walk, senses: current.setup.senses });   // the run that played
   $('endNext').textContent = label;
   $('endNext').href = hash;

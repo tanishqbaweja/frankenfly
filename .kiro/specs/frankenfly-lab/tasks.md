@@ -101,3 +101,13 @@
     - On a phone the jar came after the switchboard: it now sits under the replay. The next run's recording downloads while an end card is read: on the live site, Next then plays in 1.0 s instead of 2.1 s.
     - Wording: How's heading over six cards, a cut-off table cell, a plainer run label, Evidence notes on the test names and on the two escape measures, and "So how much was the fly?" answered in one paragraph.
     _Requirements: R1.2, R9.4_
+  - [x] 9.16 A third cold review, of the paths the second skipped (any cell type, Screen it, the screens' rows, surgery, Listen, Copy link, keyboard), at a 1440x820 MacBook Air window, found ten problems. Fixed and checked:
+    - The Drive switch: typing a name and clicking the switch turned it off again (the name box's change event switched it on first). It stays on now.
+    - A scrambled replay's end card quoted the real wiring's numbers ("it still started walking (16/16)"). It now speaks of the brain that played.
+    - Screen it on the stripes set-up left the stripes out, so the walking neurons "did not fire". The stripes are included now (0.8 s runs, as in the walking screen): DNg100's screen ran 62 runs in 16 s.
+    - Copy link on a set-up of your own gave a bare #table. It now gives a set-up link (inputs, drive, watch, snip, disconnects, a screen row's silenced type, the shuffle seed), and a fresh page rebuilt it exactly.
+    - Reconnect left "with PVLP151 silenced" in the status; a disconnected read-out lane now says "disconnected: reaches no one" (its cells still fire, as in Shiu's silencing); New shuffle says what it did.
+    - Space after clicking "Set it up" restarted the experiment (the button kept the focus); a mouse click now leaves no button focused, so Space pauses.
+    - Names: Foxglove, Bluebell, moonwalker, giant fibre and P9 find their MaleCNS types (GNG458, DNg60, MDN, DNp01, DNp09), and a name that matches none offers the nearest (PEN: PEN_a(PEN1), PEN_b(PEN2)).
+    - The read-outs' time labels have their own strip under the lanes, Listen names the watched lane, and the note on activity that keeps going sits above the traces.
+    _Requirements: R9.3, R9.4_

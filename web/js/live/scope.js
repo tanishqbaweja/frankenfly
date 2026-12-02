@@ -59,6 +59,14 @@ export class Scope {
     this.dirty = true;
   }
 
+  /** Change only a lane's second line (its trace is kept): the Disconnect boxes mark a read-out as disconnected. */
+  setSub(key, sub) {
+    const c = this.channels.find((x) => x.key === key);
+    if (!c || c.sub === sub) return;
+    c.sub = sub;
+    this.dirty = true;
+  }
+
   draw() {
     if (!this.dirty) return;
     this.dirty = false;
@@ -67,7 +75,7 @@ export class Scope {
     if (!W || !H) return;
     ctx.setTransform(r, 0, 0, r, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const gutter = W < 520 ? 118 : 176, right = 54, n = this.channels.length, lh = H / n;
+    const gutter = W < 520 ? 118 : 176, right = 54, n = this.channels.length, axisH = 15, lh = (H - axisH) / n;
     const x0 = gutter, x1 = W - right, t1 = Math.max(this.t, this.spanMs), t0 = t1 - this.spanMs;
     const X = (t) => x0 + (t - t0) / this.spanMs * (x1 - x0);
     ctx.font = '600 11px "Space Grotesk", system-ui, sans-serif';

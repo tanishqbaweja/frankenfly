@@ -96,8 +96,10 @@ level, just the brain:
   - **Screen it** runs the same screen on any cell type you watch, with the inputs you have on. Example: with looming
     on the left, PVLP151 itself (baseline 16 Hz) loses most when our own input cells are silenced; next come PVLP122
     and DNp04 (14 Hz each). If your pick does not fire under those inputs, the page says so instead of ranking zeros.
-- **Links.** Every experiment and screen has its own link (`#table/stripes`, `#table/screen-escape`, …). A teacher can
-  send a class straight to one, and it runs as soon as the brain is assembled.
+- **Links.** Every experiment and screen has its own link (`#table/stripes`, `#table/screen-escape`, …). A teacher
+  can send a class straight to one, and it runs as soon as the brain is assembled. **Copy link** also captures a set-up
+  of your own (its electrodes, any-type drive, watched cell type, snip, disconnects, a screen's silenced type and the
+  shuffle), and the link rebuilds it from rest.
 
 Eight experiments are one click away. Each was measured beforehand, 4 runs each (1 s, 1.5 s with the stripes, 2 s for
 bitter; `npm run cards` re-measures them):

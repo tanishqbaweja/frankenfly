@@ -244,9 +244,9 @@
           <label class="listen" title="An audio monitor, as on an electrophysiology rig: one click per spike of that read-out. Spikes are read back in short windows, so the clicks inside a window are spread at random: the rate you hear is the model's, the exact click times are not.">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" fill="currentColor"/></svg>Listen
             <select id="tListen" aria-label="Listen to a read-out: one click per spike"><option value="">off</option></select></label></div>
+        <p class="persist-note" id="persistNote" role="status" hidden></p>
         <div class="stage scope-stage"><canvas id="scope" aria-label="Live firing rates of the read-out neurons" role="img"></canvas></div>
         <div class="tstats mono" id="tstats"></div>
-        <p class="persist-note" id="persistNote" role="status" hidden></p>
       </div>
     </div></div>
 
@@ -293,7 +293,7 @@
         <p class="snote">Disconnecting is Shiu et al.'s silencing: the cells still fire, but their spikes reach no one.</p>
       </div>
       <div class="trun">
-        <button class="btn icon" id="tPlay" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button>
+        <button class="btn icon" id="tPlay" type="button" aria-label="Pause" title="Pause or run (Space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button>
         <button class="btn" id="tReset" type="button" title="Start the brain again from rest, with the same inputs and surgery">Restart</button>
         <button class="btn" id="tAllOff" type="button" title="Switch every input off and undo all surgery: the real wiring, every connection back">All off</button>
         <button class="btn" id="tShare" type="button" title="Copy a link to this experiment or screen">Copy link</button>
