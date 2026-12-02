@@ -265,7 +265,7 @@ async function renderEvidence() {
     const cells = keys.map((k) => {
       const r = rows[k];
       const lab = ` data-label="${escapeHTML(labelFor(k))}"`;   // phones show each row as a card
-      if (!r) return `<td class="num na"${lab}>·</td>`;
+      if (!r) return `<td class="num na"${lab} style="color:var(--text-3)">n/a</td>`;
       const real = formatKN(r.real), scr = formatKN(r.scrambled);
       if (!real && !scr) return `<td${lab}>${escapeHTML(r.why_real || 'n/a')}</td>`;
       return `<td class="num"${lab}><span class="real" style="color:var(--go)">${real || '–'}</span> · <span style="color:var(--stop)">${scr || '–'}</span></td>`;
@@ -273,7 +273,7 @@ async function renderEvidence() {
     return `<tr><td><b>WALK ${s.walk}<br>SENSES ${s.senses}</b><br><small style="color:var(--text-3)">${escapeHTML(s.source)}</small></td>${cells}</tr>`;
   }).join('');
   $('evidenceTable').innerHTML = `<div style="overflow-x:auto"><table class="stack"><thead>${head}</thead><tbody>${body}</tbody></table></div>
-    <p style="font-size:12.5px"><span style="color:var(--go)">real wiring</span> · <span style="color:var(--stop)">scrambled wiring</span>, k/n over 16 flies each. A dash: never measured, because the scrambled fly never walked to a coin or an enemy.</p>`;
+    <p style="font-size:12.5px"><span style="color:var(--go)">real wiring</span> · <span style="color:var(--stop)">scrambled wiring</span>, k/n over 16 flies each. A dash: never measured, because the scrambled fly never walked to a coin or an enemy. n/a: not a result of that setup (with SENSES plugged, our code warns it of every enemy, so none is missed by luck).</p>`;
   const groups = await fetchJSON('data/brain/groups.json');
   const { renderScramble } = await import('./scramble.js');
   renderScramble($('scramble'), $('scrambleCap'), groups);
