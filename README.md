@@ -7,6 +7,9 @@ is really alive.**
 **Live app:** https://tanishqbaweja.github.io/frankenfly/ · **Five-minute tour:**
 https://tanishqbaweja.github.io/frankenfly/#tour · Kiroween 2026, Frankenstein category
 
+**The question:** how much of a "fruit fly brain plays a game" clip is the fly? **Short answer:** its own wiring did
+the walking and the stopping; spotting danger was our code ([the numbers](#what-it-found-16-flies-per-brain)).
+
 ![Frankenfly: the fly's brain in a glass jar, its escape neurons firing, with our electrode plugged into its danger cells](web/og.jpg)
 
 | The Lab: recorded runs, taken apart | The Operating table: the whole brain, live |
