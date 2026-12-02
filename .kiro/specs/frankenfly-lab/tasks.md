@@ -111,3 +111,9 @@
     - Names: Foxglove, Bluebell, moonwalker, giant fibre and P9 find their MaleCNS types (GNG458, DNg60, MDN, DNp01, DNp09), and a name that matches none offers the nearest (PEN: PEN_a(PEN1), PEN_b(PEN2)).
     - The read-outs' time labels have their own strip under the lanes, Listen names the watched lane, and the note on activity that keeps going sits above the traces.
     _Requirements: R9.3, R9.4_
+  - [x] 9.17 A fourth cold review, on a phone (412x915 and 360x740, as a judge opening the Devpost link), found ten problems. Fixed and checked in phone emulation:
+    - On a phone the replay carried no whose-is-it labels at all (label=0 hid them), and in a narrow frame they ran over the score. The replay now hides them in a frame under 560 px and the page shows the same words under it, readable (disclosed in PRIOR_WORK.md).
+    - Back needed two presses after each run: every new replay added a history entry. The replay's page is now replaced, not navigated; one Back returns to the tour.
+    - On the live table a tap on a control showed nothing: the read-outs were 1,000 to 2,000 px away. Their rates are now pinned to the bottom of the screen while their panel is out of view, disconnected lanes struck through.
+    - Finger-sized controls (22 px boxes in 38 px rows, 52x30 switches, a 36 px Listen menu), smaller jar tags, the WALK-cut tag gone at once when WALK is plugged, Evidence's colour key before its table, hover looks only where there is hover, a dimmer poster behind the intro, and a one-line coin-counter aside.
+    _Requirements: R1.2, R9.4_
