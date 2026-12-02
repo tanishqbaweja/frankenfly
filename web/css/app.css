@@ -143,7 +143,7 @@ button { font: inherit; color: inherit; }
 .intro .facts span { font-size: 12px; color: var(--text-2); padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--line-2); }
 .loading {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px;
-  background: rgba(4, 6, 9, 0.86); font-family: var(--mono); color: var(--volt); font-size: 13px; letter-spacing: 0.08em;
+  background: rgb(4, 6, 9); font-family: var(--mono); color: var(--volt); font-size: 13px; letter-spacing: 0.08em;
 }
 .loading canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .loading .msg { position: relative; text-transform: uppercase; }
@@ -199,6 +199,7 @@ button { font: inherit; color: inherit; }
 .jar-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
 .jar-legend .cable i { border-radius: 2px; width: 14px; height: 6px; background: repeating-linear-gradient(-45deg, var(--hazard) 0 3px, #2a1d05 3px 6px); box-shadow: none; }
 .jar-credit { position: absolute; right: 12px; bottom: 10px; font-size: 10.5px; color: var(--text-3); pointer-events: none; }
+#jarWrap .jar-credit { right: auto; left: 12px; }   /* the Lab's cables come in from the right: keep the credit clear of their tags */
 .jar-hint { position: absolute; right: 12px; top: 10px; font-size: 11px; color: var(--text-3); pointer-events: none; }
 .jar-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .jar-tag {
@@ -400,7 +401,7 @@ footer.foot a { color: var(--text-2); }
 .etog[aria-pressed='true'] i { transform: translateX(18px); background: #1b1203; }
 .elabel { min-width: 0; }
 .elabel b { display: block; font-size: 13px; }
-.elabel span { display: block; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.elabel span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: 11px; line-height: 1.35; color: var(--text-3); overflow: hidden; }   /* two lines: the point of each electrode used to be cut off */
 .erow input[type='range'] { width: 100%; accent-color: var(--hazard); }
 .erow output { font-family: var(--mono); font-size: 12px; color: var(--text-2); text-align: right; white-space: nowrap; }
 .surgery { display: flex; flex-direction: column; gap: 10px; padding: 8px 14px 4px; }
