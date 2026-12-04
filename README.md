@@ -203,16 +203,30 @@ tools/      exporters (export_data.py, export_brain.py, export_live.py), checks,
 tests/      property tests
 ```
 
-The build is spec-driven, from `.kiro/specs/frankenfly-lab/`:
-- **Requirements** in EARS form.
-- **Design** with eleven correctness properties (P1 to P11), each one a property test.
-- **Tasks.**
+### Development with Kiro
 
-The steering files keep every change inside the honesty rules. The hooks automate four things:
-- the honesty lint on every text edit;
-- data validation whenever the exporter or the data changes;
-- a syntax check of every browser module and the property tests after each agent turn;
-- a screenshot QA pass on demand.
+Kiro's agentic coding tools supported architecture, implementation, debugging, performance tuning and testing of the
+Lab and the live Operating table. The development workflow is spec-driven, with project-specific steering and
+repeatable quality checks kept alongside the application code.
+
+| Kiro capability | Role in Frankenfly |
+|---|---|
+| [Specs](.kiro/specs/frankenfly-lab/) | [Requirements](.kiro/specs/frankenfly-lab/requirements.md) define nine areas of functionality with EARS-style acceptance criteria; the [design](.kiro/specs/frankenfly-lab/design.md) defines the replay architecture, WebGPU engine and correctness properties; the [tasks](.kiro/specs/frankenfly-lab/tasks.md) track implementation and validation against those requirements. |
+| [Steering](.kiro/steering/) | [Product](.kiro/steering/product.md), [technology](.kiro/steering/tech.md) and [structure](.kiro/steering/structure.md) establish project conventions. [Science honesty](.kiro/steering/science-honesty.md) keeps simulated neural activity separate from programmed behavior, requires sourced results and documents the limits of the experimental controls. |
+| [Hooks](.kiro/hooks/) | Four checked-in automations connect changes and agent lifecycle events to reproducible quality checks (see below). |
+| [Property-based testing](tests/) | Eleven correctness properties (P1–P11 in the design), implemented with Node.js and fast-check, cover time mapping, spike windows, activity, experimental aggregates, graph shuffling, result formatting, connection packing, selective cuts, screening candidates and end-card verdicts. |
+
+The hook configurations connect the specification and steering to executable checks:
+
+| Hook | Trigger | Action |
+|---|---|---|
+| [Scientific honesty](.kiro/hooks/honesty-lint.kiro.hook) | Relevant user-facing file edits | `node tools/honesty_lint.mjs` |
+| [Data validation](.kiro/hooks/validate-data.kiro.hook) | Exporter or selected experimental data edits | `node tools/validate_data.mjs` |
+| [Syntax and property tests](.kiro/hooks/tests-on-stop.kiro.hook) | Agent turn completion | `npm run syntax && npm test` |
+| [Screenshot QA](.kiro/hooks/screenshot-qa.kiro.hook) | On demand | Agent runs `npm run qa`, reviews the three viewport sizes and addresses findings. |
+
+To reproduce the deterministic checks outside Kiro, install the development dependencies with `npm install` and run
+`npm run check`. See [Checks](#checks) for browser QA and the separate PyTorch/WebGPU reference comparison.
 
 **The arena.** It is the prior-work replay engine, embedded through a same-origin iframe. `web/arena/js/embed.js`
 exposes play, pause, seek and rate, and publishes the sim clock. The brain jar and the timeline follow that clock
