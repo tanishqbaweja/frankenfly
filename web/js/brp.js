@@ -1,4 +1,4 @@
-// BRP1 pack reader. Prior work (engine/brain/web/js/brp.js), copied unchanged below this line; the writer is
+// BRP1 pack reader. Initial simulation phase (engine/brain/web/js/brp.js), copied unchanged below this line; the writer is
 // engine/brain/prep/brp.py.
 // BRP1 pack reader (the writer is tool/prep/brp.py): b'BRP1' | uint32 header length | header JSON | 8-aligned arrays.
 const CTOR = { f4: Float32Array, u4: Uint32Array, i4: Int32Array, u2: Uint16Array, i2: Int16Array, u1: Uint8Array, i1: Int8Array };

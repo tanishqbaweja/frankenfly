@@ -1,10 +1,10 @@
-# Prior work (disclosure)
+# Development history and component disclosure
 
-Frankenfly stands on an engine we built between **2026-11-01 and 2026-11-09**, for a YouTube video about putting a
-fruit-fly connectome into a platformer level. That is inside the Kiroween 2026 submission period, which opened on
-2026-10-30.
+The initial simulation engine was developed between **2026-11-01 and 2026-11-09**, for a YouTube video about putting a
+fruit-fly connectome into a platformer level. This development occurred within the Kiroween 2026 submission period,
+which opened on 2026-10-30. Frankenfly subsequently integrated that engine into its interactive scientific application.
 
-That engine came into this repository as one commit, `Prior work: import the fly-brain engine (built 2026-11-01..09)`.
+That engine was imported into this repository in [the original import commit](https://github.com/tanishqbaweja/frankenfly/commit/93fac9be013dfb49eb2c6ffe05522c9e3c1d06f3).
 It went in unchanged, apart from four things:
 - **Removed:** the internal run reports and the replay's developer log. They hold machine paths and account names. The
   verified numbers they contain are restated in [`engine/RESULTS.md`](engine/RESULTS.md).
@@ -13,7 +13,7 @@ It went in unchanged, apart from four things:
 - **Trimmed:** the asset-licence record lost its list of assets that were never downloaded.
 - **Compressed:** the recordings are gzipped.
 
-## What the prior work is
+## Phase 1: initial simulation and replay
 
 | Path | What it is |
 |---|---|
@@ -32,9 +32,9 @@ The seven parts of `engine/sim/`:
 - **The coin and contact rules:** `contact_*.py`, `geo_*.py`.
 - **The exporters and analyses:** `export_*.py`, `finalize_*.py`, `descriptives_l3.py`.
 
-## What was built for Kiroween
+## Phase 2: interactive application development
 
-Everything in the git history after the prior-work commit. That covers:
+Everything in the git history after the original import commit was developed specifically for Kiroween. That covers:
 - the Frankenfly app in `web/`, outside `web/arena/`: the lab, the switchboard, the scoreboard and the brain jar;
 - the arena's embed bridge;
 - four changes inside the arena's own code:
@@ -50,12 +50,12 @@ Everything in the git history after the prior-work commit. That covers:
 - the tests;
 - the `.kiro` steering, specs and hooks.
 
-## Added later from the same prior work
+## Additional components from phase 1
 
 - `engine/sim/mcns_lib.py` is the MaleCNS graph builder the recorded runs used, unchanged (md5
   cb2602225c19bfa67d6f92fe59d1e1cd). It was copied in for the Operating table, so that `tools/export_live.py` rebuilds
   exactly the runs' graph and checks it against their hash.
-- `web/data/live/stripes.bin` is new, but its numbers come from the prior work. It is a recorded run's input log
+- `web/data/live/stripes.bin` is new, but its numbers come from the phase 1 recordings. It is a recorded run's input log
   (run 2 arm A, fly 88001: the eye model's rate for each T4/T5 cell in every 1.8 ms chunk), cut to the 1 s of moving
   stripes and coded into bytes by `tools/export_live.py`.
 - Everything else the Operating table uses was built for Kiroween:

@@ -1,7 +1,7 @@
 // The degree-preserving shuffle behind the "scrambled brain", for the scramble explainer (pure; no DOM).
 // Each link (source -> target) keeps its source; the targets are permuted among all links. Every neuron therefore
 // keeps its number of outgoing links (out-degree) and its number of incoming links (in-degree). This is the same
-// construction the prior work's scrambled twin used (targets permuted). Property-tested in tests/shuffle.test.mjs.
+// construction the initial simulation phase's scrambled twin used (targets permuted). Property-tested in tests/shuffle.test.mjs.
 
 /** Small deterministic PRNG (mulberry32). */
 export function rng(seed) {

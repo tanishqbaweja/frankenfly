@@ -1,4 +1,4 @@
-// The arena: the prior-work replay engine in a same-origin iframe, driven through window.REPLAY.control (embed.js).
+// The arena: the original replay engine in a same-origin iframe, driven through window.REPLAY.control (embed.js).
 export class Arena {
   constructor(iframe) {
     this.iframe = iframe;

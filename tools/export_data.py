@@ -32,7 +32,7 @@ SETUPS = [
      "rec": {"real": ("rec_seed89001_armE_real", "level_run3_seed89001"), "scrambled": ("rec_seed89101_armE_scrambled", "level_run3_seed89101")}},
 ]
 
-# URL parameters for the arena per level run (the prior work's documented settings for each run's replay pass).
+# URL parameters for the arena per level run (the initial simulation phase's documented settings for each run's replay pass).
 ARENA_PARAMS = {
     "run1": "jumpcam=causal&pullfit=1&dodgepop=1&blockrow=auto&closetau=0&eatfrom=contact&tonguelook=v4&intro=0",
     "run2": "sky=auto&skyperiod=240&walkchip=auto&raster=auto&labelset=auto&earlyjumps=auto&pullstart=entry&causal=1"

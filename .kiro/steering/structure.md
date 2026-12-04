@@ -19,10 +19,10 @@ web/                   the site (GitHub Pages root)
                          screen.js        the silencing screen
                          scope.js         the read-out traces
                          audio.js         Listen, the audio monitor
-  arena/               PRIOR WORK: the three.js run replay (embed.js is new; changes in it are marked Frankenfly:)
+  arena/               INITIAL SIMULATION PHASE: the three.js run replay (embed.js is new; changes in it are marked Frankenfly:)
   data/                written by tools/export_*; never edited by hand. live/ is the Operating table's pack.
   assets/, vendor/     third-party assets (CREDITS.md), three.js and the meshoptimizer decoder
-engine/                PRIOR WORK: sim/ (the brain model and the closed-loop jobs; mcns_lib.py builds the graph),
+engine/                INITIAL SIMULATION PHASE: sim/ (the brain model and the closed-loop jobs; mcns_lib.py builds the graph),
                        runs/ (the 8 recordings and their summaries), brain/ (the offline renderer and pack tools).
                        RESULTS.md is new: the verified numbers, in plain text.
 tools/                 exporters: export_data.py, export_brain.py, export_live.py, pack_fly_mesh.mjs
@@ -33,8 +33,8 @@ tests/                 node:test + fast-check property tests (P1 to P11 in the d
 ```
 
 ## Boundaries
-- **`engine/` and `web/arena/` are prior work.** Edit them only when the app needs it. Mark each change with a
-  `Frankenfly:` comment and list it in PRIOR_WORK.md.
+- **`engine/` and `web/arena/` were developed in the initial simulation phase.** Edit them only when the app needs it. Mark each change with a
+  `Frankenfly:` comment and list it in DEVELOPMENT_HISTORY.md.
 - **`web/data/` is generated output.** Change the exporter, re-run it, and let `validate_data.mjs` check the result.
 - **Pure logic lives apart from rendering.** Keep it in small modules (clock, format, shuffle, connections, screen
   candidates) so that the tests can import it without a DOM or a GPU.

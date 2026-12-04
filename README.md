@@ -228,7 +228,7 @@ The hook configurations connect the specification and steering to executable che
 To reproduce the deterministic checks outside Kiro, install the development dependencies with `npm install` and run
 `npm run check`. See [Checks](#checks) for browser QA and the separate PyTorch/WebGPU reference comparison.
 
-**The arena.** It is the prior-work replay engine, embedded through a same-origin iframe. `web/arena/js/embed.js`
+**The arena.** It is the original replay engine, embedded through a same-origin iframe. `web/arena/js/embed.js`
 exposes play, pause, seek and rate, and publishes the sim clock. The brain jar and the timeline follow that clock
 frame by frame.
 
@@ -238,12 +238,12 @@ frame by frame.
 - the read-out neurons' real surfaces, with path distances along their skeletons, so each spike can travel outward
   from the soma.
 
-## Prior work
+## Development timeline
 
 The simulation pipeline, the eight recorded runs and the level replay were built between 1 and 9 November 2026, for a
 video about the same experiment. That is inside the hackathon's submission period. See
-[`PRIOR_WORK.md`](PRIOR_WORK.md) for exactly what came from there; everything after that commit was built for
-Kiroween.
+[`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md) for the component breakdown and original import commit; subsequent
+interactive application development was specifically for Kiroween.
 
 ## Credits
 

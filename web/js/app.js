@@ -450,7 +450,7 @@ async function boot() {
     focusQuietly(h || sec);
     (h || sec).scrollIntoView({ block: 'start' });
   });
-  // the long pages get an "On this page" row (Results runs 7 to 10 phone screens; How's prior-work disclosure is last):
+  // the long pages get an "On this page" row (Results runs 7 to 10 phone screens; How's development timeline disclosure is last):
   // buttons, not #links, because the hash is the app's route
   for (const id of ['view-evidence', 'view-how']) {
     const sec = $(id), hs = [...sec.querySelectorAll('h2')];

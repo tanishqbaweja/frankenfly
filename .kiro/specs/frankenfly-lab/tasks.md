@@ -33,7 +33,7 @@
 
 - [x] 6. Evidence and How-it-works views
   - [x] 6.1 Evidence: the four setups summary, the escape tests, the shortcut's false alarm, the scrambled control and its limits, the pre-registration. _Requirements: R7.1_
-  - [x] 6.2 How it works: the pipeline diagram, the ownership table, the limits, credits and licences, prior work. _Requirements: R7.2_
+  - [x] 6.2 How it works: the pipeline diagram, the ownership table, the limits, credits and licences, development timeline. _Requirements: R7.2_
   - [x] 6.3 Scramble explainer: a small graph rewired by the degree-preserving shuffle. _Requirements: R7.1_
   - [x]* 6.4 Property test P5 (the shuffle keeps degrees). _Requirements: R7.1_
 
@@ -112,7 +112,7 @@
     - The read-outs' time labels have their own strip under the lanes, Listen names the watched lane, and the note on activity that keeps going sits above the traces.
     _Requirements: R9.3, R9.4_
   - [x] 9.17 A fourth cold review, on a phone (412x915 and 360x740, as a judge opening the Devpost link), found ten problems. Fixed and checked in phone emulation:
-    - On a phone the replay carried no whose-is-it labels at all (label=0 hid them), and in a narrow frame they ran over the score. The replay now hides them in a frame under 560 px and the page shows the same words under it, readable (disclosed in PRIOR_WORK.md).
+    - On a phone the replay carried no whose-is-it labels at all (label=0 hid them), and in a narrow frame they ran over the score. The replay now hides them in a frame under 560 px and the page shows the same words under it, readable (disclosed in DEVELOPMENT_HISTORY.md).
     - Back needed two presses after each run: every new replay added a history entry. The replay's page is now replaced, not navigated; one Back returns to the tour.
     - On the live table a tap on a control showed nothing: the read-outs were 1,000 to 2,000 px away. Their rates are now pinned to the bottom of the screen while their panel is out of view, disconnected lanes struck through.
     - Finger-sized controls (22 px boxes in 38 px rows, 52x30 switches, a 36 px Listen menu), smaller jar tags, the WALK-cut tag gone at once when WALK is plugged, Evidence's colour key before its table, hover looks only where there is hover, a dimmer poster behind the intro, and a one-line coin-counter aside.
@@ -127,7 +127,7 @@
     Lighthouse accessibility stays at 100 on the Lab, Evidence and the table. _Requirements: R1.2, R9.4_
   - [x] 9.19 A numbers audit: every number in the app, the README and the Devpost text checked against its source. Fixed:
     - The card measurements were not kept. `npm run cards` now writes its rows to `engine/live_cards.jsonl` (committed), and it measures the scramble card with the shuffle visitors get (it used another seed). Every card number matches the new run; bitter's runaway came at 0.14, 0.23, 0.26 and 1.62 s, so its card now says "within 0.26 s in 3 of 4 runs" (it said "a quarter of a second").
-    - Evidence said every number on it was recomputed by the checks; only the setups' 35 counts are (the escape tests come from the prior work's reports). `validate_data` now reports 35 counts and 17 entries that do not apply, not "52 numbers".
+    - Evidence said every number on it was recomputed by the checks; only the setups' 35 counts are (the escape tests come from the initial simulation phase's reports). `validate_data` now reports 35 counts and 17 entries that do not apply, not "52 numbers".
     - Corrected: the download is about 39 MB (38.6 MB of wiring and 2.7 MB of stripes measured on the live site, not 36); a screen runs each cell type twice; the any-type drive goes up to 200 Hz; "never switch on while the sugar is on"; the mapping reads every 10 ms; the scramble caption matches its drawing.
     - The three screens re-run after the neuron renumbering give the published findings: PVLP151 44 to 20 Hz, GNG108 66 to 16 Hz, CB0244 15 to 5 Hz. The table keeps up with real time on the Intel Iris Xe even at 482,000 spikes/s (its own readout: 0.99x).
     _Requirements: R9.5, R9.6_

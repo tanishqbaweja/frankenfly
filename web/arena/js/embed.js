@@ -1,4 +1,4 @@
-// Frankenfly: the embed bridge for the prior-work replay engine (the only new file in web/arena/).
+// Frankenfly: the embed bridge for the original replay engine (the only new file in web/arena/).
 // The engine's interactive loop asks this clock for the video time u each frame. The parent page (the Lab) drives it
 // through window.REPLAY.control and reads window.REPLAY.now. Same-origin iframe, so no postMessage is needed for
 // control; the bridge still posts 'frankenfly:ready' / 'frankenfly:end' so the parent can await them.

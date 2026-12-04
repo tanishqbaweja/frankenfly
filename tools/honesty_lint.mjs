@@ -1,6 +1,6 @@
 // Honesty lint: flags overclaiming words and third-party game names in user-facing text.
 // Rules: .kiro/steering/science-honesty.md. Run: node tools/honesty_lint.mjs  (exit 1 on any finding)
-// Scope: the app's own user-facing files. The arena's labels (web/arena/, prior work) were vetted by that work's
+// Scope: the app's own user-facing files. The arena's labels (web/arena/, initial simulation phase) were vetted by that work's
 // independent verify passes and are not rescanned here.
 import fs from 'node:fs';
 import path from 'node:path';

@@ -1,6 +1,6 @@
-"""Build the brain jar's packs (web/data/brain/) from the prior work's MaleCNS packs.
+"""Build the brain jar's packs (web/data/brain/) from the initial simulation phase's MaleCNS packs.
 
-Inputs (the prior work's brain renderer assets, built from the public MaleCNS v1.0 release; Berg et al., Cell 2026,
+Inputs (the initial simulation phase's brain renderer assets, built from the public MaleCNS v1.0 release; Berg et al., Cell 2026,
 CC BY 4.0): somata.brp, shells.brp, meshes_key_readouts.brp, data.json.
 
 Outputs:
@@ -10,7 +10,7 @@ Outputs:
                 per vertex: neuron index and path distance from the soma along its skeleton (for spike fronts)
   groups.json   named populations (soma rows), their colours and centroids, the escape subgraph for the scramble view
 
-Usage:  py -I tools/export_brain.py <prior-work assets dir>
+Usage:  py -I tools/export_brain.py <initial simulation assets dir>
 """
 import json
 import pathlib
@@ -23,7 +23,7 @@ import fast_simplification
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "data" / "brain"
 sys.path.insert(0, str(ROOT / "engine" / "brain" / "prep"))
-import brp  # noqa: E402  (prior work: the BRP1 writer/reader)
+import brp  # noqa: E402  (initial simulation phase: the BRP1 writer/reader)
 
 SHELL_FACES = {"CB": 26000, "OL_L": 11000, "OL_R": 11000, "VNC": 18000, "CV": 3000}
 READOUT_FACES = {"DNg100_L": 16000, "DNg100_R": 16000, "Foxglove_R": 9000, "Bluebell_R": 9000, "MN9_L": 9000,

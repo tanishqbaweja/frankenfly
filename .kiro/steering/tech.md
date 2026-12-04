@@ -22,7 +22,7 @@ inclusion: always
   - the live brain at 1x real time on built-in graphics.
 
 ## Two WebGL views
-- **Arena (`web/arena/`, prior work).**
+- **Arena (`web/arena/`, initial simulation phase).**
   - The three.js replay of one recorded run, embedded as a same-origin iframe.
   - The parent drives it through `window.REPLAY.control` (play, pause, seek, speed) and puts it to sleep when the Lab
     is not on screen.

@@ -33,8 +33,8 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "engine" / "sim"))
 sys.path.insert(0, str(ROOT / "engine" / "brain" / "prep"))
-import mcns_lib as L  # noqa: E402  (prior work: the MaleCNS graph builder the runs used)
-import brp  # noqa: E402  (prior work: the BRP1 reader)
+import mcns_lib as L  # noqa: E402  (initial simulation phase: the MaleCNS graph builder the runs used)
+import brp  # noqa: E402  (initial simulation phase: the BRP1 reader)
 
 OUT = ROOT / "web" / "data" / "live"
 GROUPS_JSON = ROOT / "web" / "data" / "brain" / "groups.json"

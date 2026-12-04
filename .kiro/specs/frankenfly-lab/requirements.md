@@ -42,7 +42,7 @@ to the interesting part fast.
 **User story:** As a visitor, I want to watch the real recorded run, so that I see the behaviour itself.
 
 #### Acceptance criteria
-1. The arena SHALL replay the selected recording with the prior-work replay engine:
+1. The arena SHALL replay the selected recording with the original replay engine:
    - the NeuroMechFly body;
    - coins, enemies, the flagpole and the coin moments.
 2. The visitor SHALL be able to play and pause, restart, change speed (1x, 0.5x, 0.25x) and jump to the next event.
@@ -111,7 +111,7 @@ the numbers.
    - an ownership table (fly against our code);
    - the limits;
    - the credits and licences;
-   - the prior-work disclosure.
+   - the development timeline disclosure.
 
 ### R8: Quality, honesty, accessibility
 #### Acceptance criteria

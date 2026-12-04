@@ -6,7 +6,7 @@ How it works. This document began with the Lab (the first build). The Operating 
 Operating table (R9)" below.
 
 The Lab holds:
-- the **arena**, an iframe running the prior-work replay engine;
+- the **arena**, an iframe running the original replay engine;
 - the **brain jar**, its own three.js canvas;
 - a **timeline** (canvas 2D);
 - the **switchboard** (in `app.js`);
@@ -19,7 +19,7 @@ setups.json ─► data.js ─► app state {brain, walk, senses, run, playing, 
                                │
           ┌────────────────────┼───────────────────────────┐
           ▼                    ▼                           ▼
- the switchboard        arena iframe (prior work)     scoreboard.js
+ the switchboard        arena iframe (initial simulation phase)     scoreboard.js
  (app.js: controls,     + embed.js bridge             (k/n rows, owners,
   copy, end card)        REPLAY.control / REPLAY.now   sources)
           │                    │ sim clock t
